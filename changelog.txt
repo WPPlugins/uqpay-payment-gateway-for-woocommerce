@@ -1,0 +1,8 @@
+*** UQPAY Payment Gateway for WooCommerce Changelog ***
+
+2026-04-28 - version 1.0.0
+* Add - Credit/Debit card and QR code payments via hosted checkout
+* Add - Webhook support with HMAC-SHA512 signature verification
+* Add - WooCommerce refund integration
+* Add - HPOS (High-Performance Order Storage) compatible
+* Add - WooCommerce Blocks checkout support

@@ -1,0 +1,15 @@
+/**
+ * UQPAY Checkout Styles
+ *
+ * Styles for the UQPAY payment method on the classic checkout page.
+ */
+
+.uqpay-test-mode-notice {
+    color: #e65100;
+    font-style: italic;
+}
+
+.uqpay-redirect-notice {
+    font-style: italic;
+    color: #666;
+}
