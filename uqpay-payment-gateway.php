@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UQPAY Payment Gateway for WooCommerce
  * Description: Accept credit/debit card payments on your WooCommerce store via UQPAY. Supports 3D Secure (3DS) authentication.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: UQPAY
  * Author URI: https://www.uqpay.com
  * License: GPLv2 or later
@@ -10,17 +10,16 @@
  * Text Domain: uqpay-payment-gateway-for-woocommerce
  * Domain Path: /languages
  * Requires at least: 5.8
- * Tested up to: 6.9
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
  * WC requires at least: 7.0
- * WC tested up to: 10.5
+ * WC tested up to: 11.3
  */
 
 defined( 'ABSPATH' ) || exit;
 
 // Plugin constants.
-define( 'UQPAY_PLUGIN_VERSION', '1.0.0' );
+define( 'UQPAY_PLUGIN_VERSION', '1.0.1' );
 define( 'UQPAY_PLUGIN_FILE', __FILE__ );
 define( 'UQPAY_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'UQPAY_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

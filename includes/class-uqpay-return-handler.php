@@ -143,12 +143,24 @@ class UQPAY_Return_Handler {
 			exit;
 		}
 
-		if ( in_array( $status, array( 'FAILED', 'CANCELED', 'EXPIRED' ), true ) ) {
+		if ( in_array( $status, array( 'FAILED', 'CANCELLED', 'CANCELED', 'EXPIRED' ), true ) ) {
 			$order->update_status( 'failed', sprintf(
 				/* translators: %s: Payment status from UQPAY */
 				__( 'UQPAY payment not completed. Status: %s', 'uqpay-payment-gateway-for-woocommerce' ),
 				$status
 			) );
+			wc_add_notice( __( 'Payment was not completed. Please try again.', 'uqpay-payment-gateway-for-woocommerce' ), 'error' );
+			wp_safe_redirect( wc_get_checkout_url() );
+			exit;
+		}
+
+		// The hosted checkout sent the customer to the failure URL and the payment
+		// has not succeeded: send them back to checkout to try again instead of
+		// showing an "order received" page. The order stays pending.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Return from third-party hosted checkout; request already authenticated by the return token.
+		$result_flag = isset( $_GET['uqpay_result'] ) ? sanitize_key( wp_unslash( $_GET['uqpay_result'] ) ) : '';
+		if ( 'failed' === $result_flag ) {
+			UQPAY_Logger::log( 'Return handler: order #' . $order_id . ' returned via failure URL, status ' . $status . '.' );
 			wc_add_notice( __( 'Payment was not completed. Please try again.', 'uqpay-payment-gateway-for-woocommerce' ), 'error' );
 			wp_safe_redirect( wc_get_checkout_url() );
 			exit;
@@ -169,16 +181,17 @@ class UQPAY_Return_Handler {
 	 */
 	private function complete_order( $order, $intent ) {
 		$attempt = is_array( $intent['latest_payment_attempt'] ?? null ) ? $intent['latest_payment_attempt'] : array();
-		$details = is_array( $attempt['payment_method_details'] ?? null ) ? $attempt['payment_method_details'] : array();
-		$card    = is_array( $details['card'] ?? null ) ? $details['card'] : array();
+		$pm      = UQPAY_Helper::extract_payment_method( $attempt['payment_method'] ?? null, $attempt['payment_method_details'] ?? null );
 
 		$completed = UQPAY_Helper::complete_order( $order, array(
 			'pi_id'      => sanitize_text_field( $intent['payment_intent_id'] ?? '' ),
-			'method'     => sanitize_text_field( $attempt['payment_method'] ?? 'hosted_checkout' ),
-			'attempt_id' => sanitize_text_field( $attempt['payment_attempt_id'] ?? '' ),
-			'card_brand' => sanitize_text_field( $card['brand'] ?? '' ),
-			'card_last4' => sanitize_text_field( $card['last4'] ?? '' ),
+			'method'     => '' !== $pm['type'] ? $pm['type'] : 'hosted_checkout',
+			'attempt_id' => sanitize_text_field( (string) ( $attempt['attempt_id'] ?? ( $attempt['payment_attempt_id'] ?? '' ) ) ),
+			'card_brand' => $pm['brand'],
+			'card_last4' => $pm['last4'],
 			'source'     => 'UQPAY payment (hosted checkout)',
+			'amount'     => $intent['amount'] ?? null,
+			'currency'   => $intent['currency'] ?? null,
 		) );
 
 		if ( $completed && WC()->cart ) {

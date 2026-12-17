@@ -2,13 +2,13 @@
 Contributors: zumryuqpay
 Tags: woocommerce, payment gateway, credit card, qr code, uqpay
 Requires at least: 5.8
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 7.0
-WC tested up to: 10.5
+WC tested up to: 11.3
 
 Accept card and QR wallet payments via UQPAY hosted checkout on your WooCommerce store.
 
@@ -32,12 +32,12 @@ UQPAY Payment Gateway enables merchants to accept card payments (Visa, Mastercar
 
 If your site uses a firewall, whitelist these IPs:
 
-* Sandbox: 52.76.137.90
-* Production: 18.143.59.64, 54.179.248.205, 13.250.234.88, 18.136.58.213
+* Sandbox: 52.76.137.90, 52.221.8.28
+* Production: 18.143.59.64, 54.179.248.205, 13.250.234.88, 18.136.58.213, 56.10.39.6
 
 == Installation ==
 
-1. Upload the `uqpay-payment-gateway` folder to `/wp-content/plugins/`
+1. Upload the `uqpay-payment-gateway-for-woocommerce` folder to `/wp-content/plugins/`
 2. Activate the plugin through the 'Plugins' menu in WordPress
 3. Go to WooCommerce → Settings → Payments
 4. Enable and configure "UQPAY - Credit/Debit Card"
@@ -113,10 +113,26 @@ By using this plugin, you and your customers agree to the UQPAY Terms of Service
 
 == Upgrade Notice ==
 
+= 1.0.1 =
+Reliability and security fixes for webhooks and payment verification. Recommended for all users.
+
 = 1.0.0 =
 Initial release.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fix: test mode now uses UQPAY's new hosted checkout URL format (`/standalone/checkout/`); the sandbox checkout no longer serves the old URL. Live mode keeps the format the production checkout currently requires; it can be switched with the `uqpay_hosted_checkout_format` filter.
+* Fix: customers whose payment fails on the hosted checkout are returned to the checkout page with an error message.
+* Fix: the payment attempt ID, payment type and card brand/last 4 are stored on the order using the current UQPAY response fields.
+* Fix: webhooks now accept UQPAY's millisecond `x-wk-timestamp` header (previously these could be rejected as stale).
+* Fix: a late or out-of-order "failed" or "canceled" webhook can no longer change a paid order to Failed or Cancelled.
+* Fix: a payment is only marked as paid when the amount and currency reported by UQPAY match the order; otherwise the order is put on hold for review.
+* Fix: a new idempotency key is used when the order total or currency changes before payment.
+* Fix: a CANCELLED payment status on return from the hosted checkout is now handled.
+* Security: the authentication response is no longer written to the debug log.
+* Updated the webhook IP addresses to whitelist (new sandbox and production IPs).
+* Tested with WordPress 7.2 and WooCommerce 11.3.
 
 = 1.0.0 =
 * Initial release

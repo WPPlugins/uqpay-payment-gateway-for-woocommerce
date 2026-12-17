@@ -1,5 +1,18 @@
 *** UQPAY Payment Gateway for WooCommerce Changelog ***
 
+2026-12-17 - version 1.0.1
+* Fix - Test mode uses UQPAY's new hosted checkout URL (/standalone/checkout/#o=); live keeps the legacy URL (filter: uqpay_hosted_checkout_format)
+* Fix - Failed hosted-checkout payments return the customer to checkout with an error message
+* Fix - Store attempt ID, payment type and card brand/last4 from current UQPAY response fields
+* Fix - Accept UQPAY's millisecond x-wk-timestamp webhook header
+* Tweak - Updated webhook IP allowlist (sandbox 52.221.8.28, production 56.10.39.6)
+* Fix - Late or out-of-order "failed"/"canceled" webhooks no longer downgrade paid orders
+* Fix - Payment is only marked paid when UQPAY's amount and currency match the order (otherwise on-hold)
+* Fix - New idempotency key when the order total or currency changes before payment
+* Fix - Handle the CANCELLED intent status on return from hosted checkout
+* Security - Authentication response is no longer written to the debug log
+* Tweak - Tested with WordPress 7.2 and WooCommerce 11.3
+
 2026-04-28 - version 1.0.0
 * Add - Credit/Debit card and QR code payments via hosted checkout
 * Add - Webhook support with HMAC-SHA512 signature verification

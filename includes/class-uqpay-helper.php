@@ -39,6 +39,56 @@ class UQPAY_Helper {
 	}
 
 	/**
+	 * Build the URL that sends the customer to UQPAY's hosted checkout.
+	 *
+	 * Two formats exist:
+	 * - 'hosted' (current): /standalone/checkout/#o=<base64url JSON>, as built by
+	 *   UQPAY's official @uqpay/embedded-sdk. The intent ID and client secret
+	 *   travel in the URL fragment, which browsers never send to a server.
+	 *   Required by the current sandbox checkout, which no longer serves the
+	 *   legacy path.
+	 * - 'legacy': /standalone?intent_id=...&client_secret=... query string,
+	 *   still required by the production checkout at the time of writing.
+	 *
+	 * The default is 'hosted' for sandbox and 'legacy' for live. Use the
+	 * `uqpay_hosted_checkout_format` filter to switch once UQPAY moves the
+	 * production checkout to the new format.
+	 *
+	 * @param bool  $is_sandbox Whether sandbox mode is active.
+	 * @param array $args {intent_id, client_secret, success_url, failure_url, back_url, currency}.
+	 * @return string
+	 */
+	public static function build_hosted_checkout_url( $is_sandbox, $args ) {
+		$base   = self::get_checkout_url( $is_sandbox );
+		$format = apply_filters( 'uqpay_hosted_checkout_format', $is_sandbox ? 'hosted' : 'legacy', $is_sandbox );
+
+		if ( 'hosted' === $format ) {
+			$options = array(
+				'intentId'     => (string) $args['intent_id'],
+				'clientSecret' => (string) $args['client_secret'],
+				'successUrl'   => (string) $args['success_url'],
+				'failureUrl'   => (string) $args['failure_url'],
+				'cancelUrl'    => (string) $args['back_url'],
+				'from'         => (string) $args['back_url'],
+			);
+			$json    = wp_json_encode( $options, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+			$encoded = rtrim( strtr( base64_encode( $json ), '+/', '-_' ), '=' );
+
+			return $base . '/standalone/checkout/#o=' . $encoded;
+		}
+
+		// Legacy format: the portal appends "?p=success" to success_url.
+		return $base . '/standalone?' . http_build_query( array(
+			'intent_id'     => $args['intent_id'],
+			'client_secret' => $args['client_secret'],
+			'success_url'   => $args['success_url'],
+			'failure_url'   => $args['failure_url'],
+			'from'          => home_url(),
+			'currency'      => $args['currency'],
+		) );
+	}
+
+	/**
 	 * Get API credentials for the given environment.
 	 *
 	 * Reads the card gateway settings and returns the credential set
@@ -85,6 +135,82 @@ class UQPAY_Helper {
 	}
 
 	/**
+	 * Extract payment type and card brand/last4 from a UQPAY payment method.
+	 *
+	 * Handles the current API shape (payment_method: {type, card: {brand, last4}}),
+	 * the webhook shape (card: {network, card_number "541333******4047"}) and
+	 * the older payment_method_details shape.
+	 *
+	 * @param mixed $payment_method `payment_method` value (array or string).
+	 * @param mixed $legacy_details Optional `payment_method_details` value.
+	 * @return array {type: string, brand: string, last4: string}
+	 */
+	public static function extract_payment_method( $payment_method, $legacy_details = null ) {
+		$pm   = is_array( $payment_method ) ? $payment_method : ( is_array( $legacy_details ) ? $legacy_details : array() );
+		$card = is_array( $pm['card'] ?? null ) ? $pm['card'] : array();
+
+		$type = is_array( $payment_method ) ? ( $payment_method['type'] ?? '' ) : (string) ( $payment_method ?? '' );
+
+		$brand = $card['brand'] ?? ( $card['network'] ?? '' );
+		$last4 = $card['last4'] ?? '';
+		if ( '' === $last4 && ! empty( $card['card_number'] ) && is_string( $card['card_number'] ) ) {
+			$digits = preg_replace( '/\D/', '', $card['card_number'] );
+			$last4  = strlen( $digits ) >= 4 ? substr( $digits, -4 ) : '';
+		}
+
+		return array(
+			'type'  => sanitize_text_field( is_string( $type ) ? $type : '' ),
+			'brand' => sanitize_text_field( is_string( $brand ) ? $brand : '' ),
+			'last4' => preg_match( '/^[0-9]{4}$/', (string) $last4 ) ? (string) $last4 : '',
+		);
+	}
+
+	/**
+	 * Whether the order is already paid (or paid and refunded).
+	 *
+	 * Used to stop late or out-of-order "failed"/"canceled" events from
+	 * downgrading an order that has already been paid.
+	 *
+	 * @param WC_Order $order The order.
+	 * @return bool
+	 */
+	public static function is_paid_status( $order ) {
+		return $order->has_status( array( 'processing', 'completed', 'refunded' ) );
+	}
+
+	/**
+	 * Compare the amount/currency reported by UQPAY with the order.
+	 *
+	 * Fields that UQPAY did not report are skipped, so this never blocks a
+	 * payment just because a field is missing from a response.
+	 *
+	 * @param WC_Order $order    The order.
+	 * @param mixed    $amount   Amount reported by UQPAY (decimal, e.g. "100.00"), or null.
+	 * @param mixed    $currency Currency reported by UQPAY, or null.
+	 * @return string Empty string when they match; otherwise a description of the mismatch.
+	 */
+	public static function get_amount_mismatch( $order, $amount, $currency ) {
+		$problems = array();
+
+		if ( null !== $amount && '' !== $amount ) {
+			$expected = self::format_amount( $order->get_total() );
+			$reported = is_numeric( $amount ) ? self::format_amount( $amount ) : sanitize_text_field( (string) $amount );
+			if ( $reported !== $expected ) {
+				$problems[] = 'amount ' . $reported . ' (expected ' . $expected . ')';
+			}
+		}
+
+		if ( null !== $currency && '' !== $currency ) {
+			$reported_currency = strtoupper( sanitize_text_field( (string) $currency ) );
+			if ( strtoupper( $order->get_currency() ) !== $reported_currency ) {
+				$problems[] = 'currency ' . $reported_currency . ' (expected ' . strtoupper( $order->get_currency() ) . ')';
+			}
+		}
+
+		return implode( ', ', $problems );
+	}
+
+	/**
 	 * Complete an order after successful payment — shared by return handler and webhook.
 	 *
 	 * Stores all available payment metadata consistently regardless of which path
@@ -105,12 +231,34 @@ class UQPAY_Helper {
 	 *     @type string $card_brand Card brand (optional).
 	 *     @type string $card_last4 Card last 4 digits (optional).
 	 *     @type string $source     Human-readable source label for the order note.
+	 *     @type mixed  $amount     Amount reported by UQPAY (optional; verified against the order).
+	 *     @type mixed  $currency   Currency reported by UQPAY (optional; verified against the order).
 	 * }
 	 * @return bool True if order was completed, false if already completed.
 	 */
 	public static function complete_order( $order, $args ) {
 		// Fast-path: skip lock acquisition when clearly already completed.
 		if ( in_array( $order->get_status(), array( 'processing', 'completed' ), true ) ) {
+			return false;
+		}
+
+		// Never mark an order paid when UQPAY reports a different amount or
+		// currency (e.g. the cart changed after the payment intent was created).
+		// The order is put on hold for the merchant to review instead.
+		$mismatch = self::get_amount_mismatch( $order, $args['amount'] ?? null, $args['currency'] ?? null );
+		if ( '' !== $mismatch ) {
+			UQPAY_Logger::log( 'complete_order: amount/currency mismatch for order #' . $order->get_id() . ': ' . $mismatch, 'error' );
+			if ( ! $order->has_status( 'on-hold' ) ) {
+				$order->update_status(
+					'on-hold',
+					sprintf(
+						/* translators: 1: Payment Intent ID 2: mismatch description */
+						__( 'UQPAY reported a successful payment (PI: %1$s) that does not match this order: %2$s. The order was not marked as paid. Please review it in the UQPAY dashboard.', 'uqpay-payment-gateway-for-woocommerce' ),
+						sanitize_text_field( $args['pi_id'] ?? '' ),
+						$mismatch
+					)
+				);
+			}
 			return false;
 		}
 

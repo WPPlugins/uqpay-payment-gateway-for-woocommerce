@@ -22,7 +22,14 @@ class UQPAY_Webhook {
 		$signature   = isset( $_SERVER['HTTP_X_WK_SIGNATURE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WK_SIGNATURE'] ) ) : '';
 
 		// Reject stale timestamps (5-minute tolerance).
-		if ( empty( $timestamp ) || abs( time() - intval( $timestamp ) ) > 300 ) {
+		// UQPAY sends x-wk-timestamp in milliseconds (13 digits); accept seconds
+		// too, matching UQPAY's official SDK. The raw header string is still used
+		// for the signature below.
+		$timestamp_seconds = preg_match( '/^[0-9]{1,16}$/', $timestamp ) ? (int) $timestamp : 0;
+		if ( $timestamp_seconds >= 1000000000000 ) {
+			$timestamp_seconds = intdiv( $timestamp_seconds, 1000 );
+		}
+		if ( ! $timestamp_seconds || abs( time() - $timestamp_seconds ) > 300 ) {
 			UQPAY_Logger::log( 'Webhook rejected: missing or stale timestamp.', 'error' );
 			status_header( 401 );
 			exit( 'Invalid timestamp' );
@@ -158,19 +165,20 @@ class UQPAY_Webhook {
 			return;
 		}
 
-		$payment_method = is_array( $data['payment_method'] ?? null ) ? $data['payment_method'] : array();
-		$card           = is_array( $payment_method['card'] ?? null ) ? $payment_method['card'] : array();
+		$pm = UQPAY_Helper::extract_payment_method( $data['payment_method'] ?? null );
 
 		UQPAY_Helper::complete_order( $order, array(
 			'pi_id'      => $pi_id,
-			'method'     => sanitize_text_field( $payment_method['type'] ?? '' ),
-			'attempt_id' => sanitize_text_field( $data['payment_attempt_id'] ?? '' ),
-			'card_brand' => sanitize_text_field( $card['brand'] ?? '' ),
-			'card_last4' => sanitize_text_field( $card['last4'] ?? '' ),
+			'method'     => $pm['type'],
+			'attempt_id' => sanitize_text_field( (string) ( $data['payment_attempt_id'] ?? ( $data['attempt_id'] ?? '' ) ) ),
+			'card_brand' => $pm['brand'],
+			'card_last4' => $pm['last4'],
 			'source'     => 'UQPAY webhook',
+			'amount'     => $data['amount'] ?? null,
+			'currency'   => $data['currency'] ?? null,
 		) );
 
-		UQPAY_Logger::log( 'Webhook: order #' . $order->get_id() . ' marked as processing via webhook.' );
+		UQPAY_Logger::log( 'Webhook: order #' . $order->get_id() . ' succeeded event processed, status now ' . $order->get_status() . '.' );
 	}
 
 	/**
@@ -181,6 +189,12 @@ class UQPAY_Webhook {
 	private function handle_payment_failed( $data ) {
 		$order = $this->get_order_from_data( $data );
 		if ( ! $order || 'failed' === $order->get_status() ) {
+			return;
+		}
+
+		// A late or out-of-order "failed" event must never downgrade a paid order.
+		if ( UQPAY_Helper::is_paid_status( $order ) ) {
+			UQPAY_Logger::log( 'Webhook failed: order #' . $order->get_id() . ' is already ' . $order->get_status() . ', ignoring.' );
 			return;
 		}
 
@@ -211,7 +225,13 @@ class UQPAY_Webhook {
 	 */
 	private function handle_payment_canceled( $data ) {
 		$order = $this->get_order_from_data( $data );
-		if ( ! $order ) {
+		if ( ! $order || 'cancelled' === $order->get_status() ) {
+			return;
+		}
+
+		// A late or out-of-order "canceled" event must never downgrade a paid order.
+		if ( UQPAY_Helper::is_paid_status( $order ) ) {
+			UQPAY_Logger::log( 'Webhook canceled: order #' . $order->get_id() . ' is already ' . $order->get_status() . ', ignoring.' );
 			return;
 		}
 

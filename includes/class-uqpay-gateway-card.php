@@ -349,10 +349,15 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 		// Reuse the same idempotency key for a given order so that rapid
 		// double-clicks send the same UUID and UQPAY deduplicates them.
 		// Key is stored in order meta; generated once, reused on retry.
+		// The key is tied to the amount and currency: if the order total
+		// changed (e.g. the customer went back and edited the cart), a new key
+		// is used so a stale intent for the old amount is never reused.
+		$idempotency_sig = UQPAY_Helper::format_amount( $order->get_total() ) . '|' . $order->get_currency();
 		$idempotency_key = $order->get_meta( '_uqpay_idempotency_key' );
-		if ( empty( $idempotency_key ) ) {
+		if ( empty( $idempotency_key ) || $order->get_meta( '_uqpay_idempotency_sig' ) !== $idempotency_sig ) {
 			$idempotency_key = wp_generate_uuid4();
 			$order->update_meta_data( '_uqpay_idempotency_key', $idempotency_key );
+			$order->update_meta_data( '_uqpay_idempotency_sig', $idempotency_sig );
 		}
 
 		$pi = $api->create_payment_intent( array(
@@ -388,17 +393,18 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 
 		UQPAY_Logger::log( 'PI created: ' . $pi_id . ' for order #' . $order->get_id() . '. Redirecting to hosted checkout.' );
 
-		// Build hosted checkout URL.
-		// Don't pass return_url in the checkout URL — UQPAY portal uses
-		// success_url as the redirect target after payment.
-		$checkout_base = UQPAY_Helper::get_checkout_url( 'yes' === $this->testmode );
-		$checkout_url  = $checkout_base . '/standalone?' . http_build_query( array(
-			'intent_id'     => $pi_id,
-			'client_secret' => $client_secret,
-			'success_url'   => $return_url,
-			'from'          => home_url(),
-			'currency'      => $order->get_currency(),
-		) );
+		// Build hosted checkout URL (format depends on the environment, see helper).
+		$checkout_url = UQPAY_Helper::build_hosted_checkout_url(
+			'yes' === $this->testmode,
+			array(
+				'intent_id'     => $pi_id,
+				'client_secret' => $client_secret,
+				'success_url'   => $return_url,
+				'failure_url'   => add_query_arg( 'uqpay_result', 'failed', $return_url ),
+				'back_url'      => wc_get_checkout_url(),
+				'currency'      => $order->get_currency(),
+			)
+		);
 
 		return array(
 			'result'   => 'success',

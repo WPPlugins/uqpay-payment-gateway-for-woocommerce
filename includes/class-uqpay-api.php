@@ -93,7 +93,8 @@ class UQPAY_API {
 		}
 		$status = wp_remote_retrieve_response_code( $response );
 
-		UQPAY_Logger::log( 'Auth request to: ' . esc_url_raw( $url ) . ' | HTTP ' . absint( $status ) . ' | Response: ' . wp_strip_all_tags( $raw_body ) );
+		// Never log the raw body: on success it contains the auth token.
+		UQPAY_Logger::log( 'Auth request to: ' . esc_url_raw( $url ) . ' | HTTP ' . absint( $status ) );
 
 		if ( $status >= 400 || empty( $body['auth_token'] ) ) {
 			$err_message = sanitize_text_field( $body['message'] ?? 'Unknown error' );
