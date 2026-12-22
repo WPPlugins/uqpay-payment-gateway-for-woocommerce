@@ -39,6 +39,7 @@ class UQPAY_Plugin {
 		require_once UQPAY_PLUGIN_DIR . 'includes/class-uqpay-logger.php';
 		require_once UQPAY_PLUGIN_DIR . 'includes/class-uqpay-helper.php';
 		require_once UQPAY_PLUGIN_DIR . 'includes/class-uqpay-api.php';
+		require_once UQPAY_PLUGIN_DIR . 'includes/class-uqpay-payment-products.php';
 		require_once UQPAY_PLUGIN_DIR . 'includes/class-uqpay-webhook.php';
 		require_once UQPAY_PLUGIN_DIR . 'includes/class-uqpay-gateway-card.php';
 		require_once UQPAY_PLUGIN_DIR . 'includes/class-uqpay-return-handler.php';
@@ -63,6 +64,17 @@ class UQPAY_Plugin {
 		// Plugin action links on Plugins page.
 		add_filter( 'plugin_action_links_' . UQPAY_PLUGIN_BASENAME, array( $this, 'plugin_action_links' ) );
 
+		// Background refresh of the payment products shown at checkout.
+		add_action( UQPAY_Payment_Products::CRON_HOOK, array( 'UQPAY_Payment_Products', 'cron_refresh' ) );
+
+		// Checkout styles (classic and Blocks), loaded with the page so they
+		// also apply after the classic checkout refreshes via AJAX.
+		add_action( 'wp_enqueue_scripts', array( $this, 'checkout_styles' ) );
+
+		// Orders keep the saved gateway title, not the dynamic checkout label.
+		add_action( 'woocommerce_checkout_create_order', array( $this, 'set_order_payment_title' ) );
+		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'set_order_payment_title' ) );
+
 		// Admin notices.
 		add_action( 'admin_notices', array( $this, 'admin_notices' ) );
 
@@ -79,6 +91,38 @@ class UQPAY_Plugin {
 	public function add_gateways( $gateways ) {
 		$gateways[] = 'WC_Gateway_UQPAY_Card';
 		return $gateways;
+	}
+
+	/**
+	 * Store the saved gateway title on UQPAY orders (classic and Store API
+	 * checkout), so orders, emails and the thank-you page say e.g.
+	 * "Pay with UQPAY" rather than the dynamic checkout label.
+	 *
+	 * @param WC_Order $order Order being created (saved by WooCommerce afterwards).
+	 */
+	public function set_order_payment_title( $order ) {
+		if ( ! $order instanceof WC_Order || UQPAY_GATEWAY_CARD_ID !== $order->get_payment_method() ) {
+			return;
+		}
+		$gateways = WC()->payment_gateways()->payment_gateways();
+		if ( isset( $gateways[ UQPAY_GATEWAY_CARD_ID ] ) ) {
+			$order->set_payment_method_title( $gateways[ UQPAY_GATEWAY_CARD_ID ]->get_order_title() );
+		}
+	}
+
+	/**
+	 * Enqueue the checkout styles on checkout pages.
+	 */
+	public function checkout_styles() {
+		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
+			return;
+		}
+		wp_enqueue_style(
+			'uqpay-checkout-css',
+			UQPAY_PLUGIN_URL . 'assets/css/uqpay-checkout.css',
+			array(),
+			UQPAY_PLUGIN_VERSION
+		);
 	}
 
 	/**
@@ -163,6 +207,27 @@ class UQPAY_Plugin {
 				__( 'UQPAY Payment Gateway needs configuration. Missing: %1$s. %2$s', 'uqpay-payment-gateway-for-woocommerce' ),
 				'<strong>' . esc_html( implode( ', ', $missing ) ) . '</strong>',
 				'<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout&section=uqpay_card' ) ) . '">' . esc_html__( 'Configure now', 'uqpay-payment-gateway-for-woocommerce' ) . '</a>'
+			) );
+			echo '</p></div>';
+		}
+
+		// Two checks found no online products: hidden only when the
+		// uqpay_hide_gateway_without_online_products filter allows it.
+		if ( UQPAY_Payment_Products::is_hidden() ) {
+			echo '<div class="notice notice-warning is-dismissible"><p>';
+			echo wp_kses_post( sprintf(
+				/* translators: %s: settings link */
+				__( 'UQPAY Payment Gateway is hidden at checkout: two checks in a row found no active online payment products for this account. Ask UQPAY to activate online payment products, then save the UQPAY settings to check again. %s', 'uqpay-payment-gateway-for-woocommerce' ),
+				'<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout&section=uqpay_card' ) ) . '">' . esc_html__( 'Open settings', 'uqpay-payment-gateway-for-woocommerce' ) . '</a>'
+			) );
+			echo '</p></div>';
+		} elseif ( UQPAY_Payment_Products::has_confirmed_no_online_products() ) {
+			echo '<div class="notice notice-warning is-dismissible"><p>';
+			echo wp_kses_post( sprintf(
+				/* translators: 1: payment method title, 2: settings link */
+				__( 'UQPAY Payment Gateway: UQPAY found no active online payment products for this account. Buyers still see “%1$s” at checkout, without payment brand logos. Contact UQPAY to check which payment products are active on your account, then save the UQPAY settings to check again. %2$s', 'uqpay-payment-gateway-for-woocommerce' ),
+				esc_html( UQPAY_Payment_Products::get_generic_title() ),
+				'<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout&section=uqpay_card' ) ) . '">' . esc_html__( 'Open settings', 'uqpay-payment-gateway-for-woocommerce' ) . '</a>'
 			) );
 			echo '</p></div>';
 		}

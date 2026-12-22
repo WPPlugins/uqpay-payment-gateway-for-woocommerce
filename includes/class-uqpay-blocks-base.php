@@ -59,7 +59,13 @@ abstract class UQPAY_Blocks_Base extends AbstractPaymentMethodType {
 		$client_secret  = $testmode ? ( $this->settings['test_client_secret'] ?? '' ) : ( $this->settings['live_client_secret'] ?? '' );
 		$webhook_secret = $testmode ? ( $this->settings['test_webhook_secret'] ?? '' ) : ( $this->settings['live_webhook_secret'] ?? '' );
 
-		return ! empty( $client_id ) && ! empty( $client_secret ) && ! empty( $webhook_secret );
+		if ( empty( $client_id ) || empty( $client_secret ) || empty( $webhook_secret ) ) {
+			return false;
+		}
+
+		// Hidden only when the uqpay_hide_gateway_without_online_products filter
+		// is on and two lookups found no online products (off by default).
+		return ! ( class_exists( 'UQPAY_Payment_Products' ) && UQPAY_Payment_Products::is_hidden() );
 	}
 
 	/**

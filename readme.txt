@@ -4,7 +4,7 @@ Tags: woocommerce, payment gateway, credit card, qr code, uqpay
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 7.0
@@ -21,6 +21,7 @@ UQPAY Payment Gateway enables merchants to accept card payments (Visa, Mastercar
 * Credit/Debit card payments with 3D Secure support
 * QR code payments (Alipay, WeChat Pay, GrabPay, PayNow, and more)
 * Payment method selection handled on UQPAY's hosted checkout page
+* The checkout shows the card and QR wallet brands activated on your UQPAY account
 * PCI DSS compliant (SAQ A) — card data never touches your server
 * Test/Sandbox mode
 * WooCommerce Blocks checkout and classic checkout supported
@@ -40,9 +41,10 @@ If your site uses a firewall, whitelist these IPs:
 1. Upload the `uqpay-payment-gateway-for-woocommerce` folder to `/wp-content/plugins/`
 2. Activate the plugin through the 'Plugins' menu in WordPress
 3. Go to WooCommerce → Settings → Payments
-4. Enable and configure "UQPAY - Credit/Debit Card"
-5. Enter your Client ID, Client Secret, and Webhook Secret from the UQPAY Dashboard
+4. Enable and configure "UQPAY Payment Gateway"
+5. Enter your Client ID, API Key, and Webhook Secret from the UQPAY Dashboard
 6. Set your Webhook URL in the UQPAY Dashboard to: `https://yourstore.com/wc-api/uqpay_webhook`
+7. Save the settings. The settings page then shows which payment brands appear at checkout.
 
 == Frequently Asked Questions ==
 
@@ -52,7 +54,13 @@ Log in to your UQPAY Dashboard and navigate to Settings → Developer.
 
 = Is this PCI compliant? =
 
-Yes. Card data is entered inside a UQPAY-hosted secure iframe. Card numbers, CVVs, and expiry dates never touch your server. This qualifies for PCI DSS SAQ A.
+Yes. Customers are redirected to UQPAY's hosted payment page, where they enter their card details. Card numbers, CVVs, and expiry dates never touch your server. This qualifies for PCI DSS SAQ A.
+
+= Which payment logos are shown at checkout? =
+
+The plugin asks UQPAY which online payment products are active on your account and shows the matching brands: Visa, Mastercard, American Express and UnionPay cards, then Alipay, WeChat Pay and PayNow (PayNow only for SGD orders). The title follows them: "Card or QR code", "Credit or debit card" or "Pay by QR code". If the list cannot be loaded, the checkout shows your UQPAY payment option without brand logos (titled "Pay with UQPAY" unless you set your own Title). If two checks in a row find no active online payment products on your account, the checkout still shows your UQPAY payment option, without brand logos, and an admin notice asks you to check your products with UQPAY. UQPAY is never removed from the checkout by default; developers can opt in to hiding it with the `uqpay_hide_gateway_without_online_products` filter. A custom Title setting is always kept, and orders, emails and the thank-you page always show the saved Title ("Pay with UQPAY" by default).
+
+The list is cached for 6 hours and refreshed in the background (WP-Cron), so the checkout never waits for UQPAY. Saving the settings refreshes it immediately. If WP-Cron does not run on your site, the brand logos are no longer shown after 24 hours and the settings page says so. Your API key needs the `payment:product:read` permission.
 
 = Does this support WooCommerce Blocks checkout? =
 
@@ -88,6 +96,7 @@ What data is sent and when:
 * When a customer places an order and selects UQPAY at checkout, the plugin sends the order amount, currency, order reference number, return URLs, and billing details (name, email, address, phone — as provided by the customer in WooCommerce checkout) to UQPAY in order to create a Payment Intent.
 * When the customer returns from the hosted checkout, the plugin sends the Payment Intent ID to UQPAY to verify the final payment status.
 * When the merchant issues a refund from the WooCommerce admin, the plugin sends the original Payment Intent ID, the refund amount, currency, and an optional reason to UQPAY.
+* To show the right payment logos at checkout, the plugin asks UQPAY for the merchant's active payment products (when the settings are saved and in the background about every 6 hours). Only the merchant's API credentials are sent; no customer or order data.
 
 **2. UQPAY Hosted Checkout**
 
@@ -111,7 +120,17 @@ UQPAY sends asynchronous webhook notifications from its servers to your site at 
 
 By using this plugin, you and your customers agree to the UQPAY Terms of Service and Privacy Policy linked above.
 
+== Credits ==
+
+Payment brand icons (Visa, Mastercard, American Express, UnionPay, Alipay, WeChat Pay, PayNow) are from [payment_icons](https://github.com/activemerchant/payment_icons) by Shopify Inc., released under the MIT License (see `assets/images/brands/LICENSE.txt`). The brand names and logos are trademarks of their respective owners.
+
 == Upgrade Notice ==
+
+= 1.1.0 =
+The checkout now shows the card and QR wallet brands activated on your UQPAY account. Save the UQPAY settings once after updating.
+
+= 1.0.2 =
+The checkout now shows the UQPAY logo instead of card brand logos.
 
 = 1.0.1 =
 Reliability and security fixes for webhooks and payment verification. Recommended for all users.
@@ -120,6 +139,17 @@ Reliability and security fixes for webhooks and payment verification. Recommende
 Initial release.
 
 == Changelog ==
+
+= 1.1.0 =
+* New: the checkout shows the payment brands activated on your UQPAY account (Visa, Mastercard, American Express, UnionPay, then Alipay, WeChat Pay and PayNow for SGD), with a title to match: "Card or QR code", "Credit or debit card" or "Pay by QR code". Classic and Blocks checkout.
+* New: if the list cannot be loaded, the checkout shows the UQPAY payment option without brand logos. If two checks in a row find no active online payment products, the checkout keeps the UQPAY payment option without brand logos and an admin notice asks the merchant to check with UQPAY (UQPAY is never hidden by default; filter `uqpay_hide_gateway_without_online_products` to opt in). Orders keep the saved title ("Pay with UQPAY" by default).
+* New: the list is cached and refreshed in the background, so the checkout page never waits for UQPAY. Saving the settings refreshes it.
+* New: the settings page shows which brands appear at checkout and when they were last checked.
+* Tweak: one redirect line, "Select “Place order” to continue to UQPAY.", with a small UQPAY logo. The default description is no longer shown; a custom description still is. A custom title is kept.
+* Tweak: removed unused images; readme wording fixes.
+
+= 1.0.2 =
+* Tweak: the checkout payment option now shows the UQPAY logo instead of the Visa, Mastercard, Amex and UnionPay logos (classic and Blocks checkout). The title "Pay with UQPAY" is unchanged.
 
 = 1.0.1 =
 * Fix: test mode now uses UQPAY's new hosted checkout URL format (`/standalone/checkout/`); the sandbox checkout no longer serves the old URL. Live mode keeps the format the production checkout currently requires; it can be switched with the `uqpay_hosted_checkout_format` filter.

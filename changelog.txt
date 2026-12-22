@@ -1,5 +1,18 @@
 *** UQPAY Payment Gateway for WooCommerce Changelog ***
 
+2026-12-21 - version 1.1.0
+* Add - Checkout shows the payment brands activated on the UQPAY account (GET /v2/payment/payment_products?status=ACTIVE, exact product_code mapping; PayNow for SGD only), with a matching title (Card or QR code / Credit or debit card / Pay by QR code)
+* Add - Lookup failed and no cache: "Pay with UQPAY" without brand icons. No online products in two checks in a row: "Pay with UQPAY" without brand icons, with an admin notice (never hidden by default; opt in with the uqpay_hide_gateway_without_online_products filter)
+* Tweak - Orders, emails and the thank-you page keep the saved gateway title; the dynamic title is only the checkout label
+* Add - Result cached per environment and client ID (6 h; failed lookups retried after 10 min), refreshed via WP-Cron and on settings save; checkout never calls the API
+* Add - Settings page line showing the brands shown at checkout and the last check time
+* Tweak - Single redirect line with a small UQPAY logo; default description hidden; custom title and description kept
+* Tweak - Brand icons from activemerchant/payment_icons (MIT)
+* Dev - Removed unused card-brands.svg and uqpay-icon.svg; readme fixes (installation step name, FAQ redirect wording)
+
+2026-12-21 - version 1.0.2
+* Tweak - Checkout shows the UQPAY logo instead of card brand logos (classic and Blocks checkout)
+
 2026-12-17 - version 1.0.1
 * Fix - Test mode uses UQPAY's new hosted checkout URL (/standalone/checkout/#o=); live keeps the legacy URL (filter: uqpay_hosted_checkout_format)
 * Fix - Failed hosted-checkout payments return the customer to checkout with an error message

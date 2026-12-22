@@ -1,7 +1,7 @@
 /**
  * UQPAY Checkout Styles
  *
- * Styles for the UQPAY payment method on the classic checkout page.
+ * Styles for the UQPAY payment method on the classic and Blocks checkout.
  */
 
 .uqpay-test-mode-notice {
@@ -12,4 +12,53 @@
 .uqpay-redirect-notice {
     font-style: italic;
     color: #666;
+}
+
+.uqpay-redirect-logo {
+    display: inline;
+    height: 16px;
+    width: auto;
+    vertical-align: middle;
+}
+
+/* Blocks label: title, then the brand icons (wraps on small screens). */
+.uqpay-method-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 6px;
+}
+
+/* Brand icons: cards, a thin separator, QR wallets. */
+.uqpay-brand-icons {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    vertical-align: middle;
+}
+
+.payment_methods .uqpay-brand-icons {
+    margin-inline-start: 0.5em;
+}
+
+.uqpay-brand-icons .uqpay-brand-icon {
+    display: block;
+    width: 38px;
+    height: 24px;
+    max-height: 24px;
+    margin: 0;
+    padding: 0;
+    float: none;
+    box-shadow: none;
+}
+
+.uqpay-brand-separator {
+    display: block;
+    width: 1px;
+    height: 18px;
+    margin: 0 4px;
+    background: currentColor;
+    opacity: 0.3;
 }

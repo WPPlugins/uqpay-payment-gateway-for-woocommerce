@@ -8,8 +8,10 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-// Remove gateway settings.
+// Remove gateway settings and the cached payment products.
 delete_option( 'woocommerce_uqpay_card_settings' );
+delete_option( 'uqpay_payment_products' );
+wp_clear_scheduled_hook( 'uqpay_refresh_payment_products' );
 
 // Clear auth token and event deduplication transients.
 global $wpdb;

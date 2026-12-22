@@ -28,6 +28,9 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 	/** @var string Whether debug logging is enabled. */
 	private $logging;
 
+	/** @var array|null Checkout display data, built once per request. */
+	private $checkout_display = null;
+
 	/**
 	 * Constructor.
 	 */
@@ -35,9 +38,11 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 		$this->id                 = UQPAY_GATEWAY_CARD_ID;
 		$this->method_title       = __( 'UQPAY Payment Gateway', 'uqpay-payment-gateway-for-woocommerce' );
 		$this->method_description = __( 'Accept card payments via UQPAY. Supports 3D Secure (3DS) authentication.', 'uqpay-payment-gateway-for-woocommerce' );
-		$this->has_fields         = false;
+		// True so the payment box (redirect line, test-mode notice) always
+		// renders on the classic checkout, even with an empty description.
+		$this->has_fields         = true;
 		$this->supports           = array( 'products', 'refunds' );
-		$this->icon               = UQPAY_PLUGIN_URL . 'assets/images/card-brands.svg';
+		$this->icon               = UQPAY_PLUGIN_URL . 'assets/images/uqpay-logo.svg';
 
 		// Load settings fields and saved values.
 		$this->init_form_fields();
@@ -124,6 +129,13 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 					implode( ', ', $missing )
 				)
 			);
+		}
+
+		// Re-check the payment products now (the merchant can wait here; buyers
+		// never do). A changed client ID or mode starts a new cache record; for
+		// the same account the last good result is kept if the check fails.
+		if ( $this->has_required_credentials() ) {
+			UQPAY_Payment_Products::refresh();
 		}
 
 		return $result;
@@ -286,9 +298,80 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 		) );
 		echo '</p>';
 
+		echo '<p class="uqpay-products-status">' . esc_html( UQPAY_Payment_Products::get_admin_status() ) . '</p>';
+
 		echo '<table class="form-table">';
 		$this->generate_settings_html();
 		echo '</table>';
+	}
+
+	/**
+	 * Available as usual. UQPAY is only hidden when the
+	 * uqpay_hide_gateway_without_online_products filter is on and two lookups
+	 * found no online products; lookup errors never hide the gateway.
+	 *
+	 * @return bool
+	 */
+	public function is_available() {
+		if ( ! parent::is_available() ) {
+			return false;
+		}
+		return ! UQPAY_Payment_Products::is_hidden();
+	}
+
+	/**
+	 * Checkout display data (title, brand icons, notices), from the cache only.
+	 *
+	 * @return array See UQPAY_Payment_Products::get_display().
+	 */
+	private function get_checkout_display() {
+		if ( null === $this->checkout_display ) {
+			$currency = get_woocommerce_currency();
+			$order_id = absint( get_query_var( 'order-pay' ) );
+			$order    = $order_id ? wc_get_order( $order_id ) : false;
+			if ( $order ) {
+				$currency = $order->get_currency();
+			}
+			$this->checkout_display = UQPAY_Payment_Products::get_display( $this->settings, $currency );
+		}
+		return $this->checkout_display;
+	}
+
+	/**
+	 * Title stored on orders (emails, thank-you page, admin): the saved Title
+	 * setting, never the dynamic checkout label.
+	 *
+	 * @return string
+	 */
+	public function get_order_title() {
+		return parent::get_title();
+	}
+
+	/**
+	 * Checkout label: follows the active brands while the Title setting is the
+	 * default. Admin screens keep the saved title. Orders get the saved title
+	 * via get_order_title() (see UQPAY_Plugin::set_order_payment_title()).
+	 *
+	 * @return string
+	 */
+	public function get_title() {
+		if ( is_admin() && ! wp_doing_ajax() ) {
+			return parent::get_title();
+		}
+		$display = $this->get_checkout_display();
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core filter.
+		return apply_filters( 'woocommerce_gateway_title', $display['title'], $this->id );
+	}
+
+	/**
+	 * Checkout icons: the active payment brands (cards, then QR wallets).
+	 *
+	 * @return string HTML, or '' when no brand is shown.
+	 */
+	public function get_icon() {
+		$icon = UQPAY_Payment_Products::get_icons_html( $this->get_checkout_display() );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core filter.
+		return apply_filters( 'woocommerce_gateway_icon', $icon, $this->id );
 	}
 
 	/**
@@ -303,19 +386,25 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 			UQPAY_PLUGIN_VERSION
 		);
 
-		if ( $this->description ) {
-			echo wp_kses_post( wpautop( $this->description ) );
+		$display = $this->get_checkout_display();
+
+		if ( $display['description'] ) {
+			echo wp_kses_post( wpautop( $display['description'] ) );
 		}
+
+		echo '<p class="uqpay-redirect-notice">';
+		echo esc_html( $display['redirect_notice'] );
+		if ( $display['show_logo'] ) {
+			echo ' <img src="' . esc_url( $display['logo'] ) . '" alt="UQPAY" class="uqpay-redirect-logo" width="71" height="16" style="height:16px;width:auto;max-height:16px;margin:0;vertical-align:middle;display:inline;" />';
+		}
+		echo esc_html( $display['redirect_suffix'] );
+		echo '</p>';
 
 		if ( 'yes' === $this->testmode ) {
 			echo '<p class="uqpay-test-mode-notice">';
 			esc_html_e( 'TEST MODE — no real charges will be made.', 'uqpay-payment-gateway-for-woocommerce' );
 			echo '</p>';
 		}
-
-		echo '<p class="uqpay-redirect-notice">';
-		esc_html_e( 'You will be redirected to a secure payment page to complete your purchase using credit card, debit card, or QR wallet.', 'uqpay-payment-gateway-for-woocommerce' );
-		echo '</p>';
 	}
 
 	/**
@@ -333,6 +422,10 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 			wc_add_notice( __( 'Order not found. Please try again.', 'uqpay-payment-gateway-for-woocommerce' ), 'error' );
 			return array( 'result' => 'failure' );
 		}
+
+		// Keep the saved title on the order (also covers the order-pay page).
+		$order->set_payment_method_title( $this->get_order_title() );
+		$order->save();
 
 		$api = new UQPAY_API( $this->client_id, $this->client_secret, 'yes' === $this->testmode );
 

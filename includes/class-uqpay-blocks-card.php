@@ -22,12 +22,44 @@ final class UQPAY_Blocks_Card extends UQPAY_Blocks_Base {
 	}
 
 	protected function get_method_specific_data( $testmode ) {
+		$fallback = array(
+			'title'           => __( 'Pay with UQPAY', 'uqpay-payment-gateway-for-woocommerce' ),
+			'description'     => '',
+			'cards'           => array(),
+			'qr'              => array(),
+			'show_logo'       => false,
+			'redirect_notice' => __( 'Select “Place order” to see available payment methods.', 'uqpay-payment-gateway-for-woocommerce' ),
+			'redirect_suffix' => '',
+			'logo'            => UQPAY_PLUGIN_URL . 'assets/images/uqpay-logo.svg',
+		);
+		$display  = class_exists( 'UQPAY_Payment_Products' )
+			? UQPAY_Payment_Products::get_display( $this->settings, get_woocommerce_currency() )
+			: $fallback;
+
+		// Only local labels and icon URLs reach the browser, never API data.
+		$brand_data = function ( $brands ) {
+			return array_map(
+				function ( $brand ) {
+					return array(
+						'id'    => $brand['id'],
+						'label' => $brand['label'],
+						'src'   => $brand['src'],
+					);
+				},
+				$brands
+			);
+		};
+
 		return array(
-			'title'           => $this->settings['title'] ?? __( 'Credit/Debit Card (UQPAY)', 'uqpay-payment-gateway-for-woocommerce' ),
-			'description'     => $this->settings['description'] ?? __( 'Pay securely with your credit or debit card.', 'uqpay-payment-gateway-for-woocommerce' ),
+			'title'           => $display['title'],
+			'description'     => $display['description'],
 			'supports'        => array( 'products', 'refunds' ),
-			'icon'            => UQPAY_PLUGIN_URL . 'assets/images/card-brands.svg',
-			'redirect_notice' => __( 'You will be redirected to a secure payment page to complete your purchase using credit card, debit card, or QR wallet.', 'uqpay-payment-gateway-for-woocommerce' ),
+			'cards'           => $brand_data( $display['cards'] ),
+			'qr'              => $brand_data( $display['qr'] ),
+			'show_logo'       => $display['show_logo'],
+			'logo'            => $display['logo'],
+			'redirect_notice' => $display['redirect_notice'],
+			'redirect_suffix' => $display['redirect_suffix'],
 			'testmode_notice' => __( 'TEST MODE — no real charges will be made.', 'uqpay-payment-gateway-for-woocommerce' ),
 		);
 	}

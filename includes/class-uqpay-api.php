@@ -8,6 +8,7 @@
  * - Retrieve Payment Intent (GET /v2/payment_intents/{id})
  * - Create Refund (POST /v2/payment/refunds)
  * - Retrieve Refund (GET /v2/payment/refunds/{id})
+ * - List Payment Products (GET /v2/payment/payment_products)
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -45,9 +46,10 @@ class UQPAY_API {
 	 *
 	 * Caches the token in a WordPress transient for 25 minutes (token valid for 30 min).
 	 *
+	 * @param int $timeout Request timeout in seconds.
 	 * @return array {success: bool, data?: array, error?: string, message?: string}
 	 */
-	public function get_auth_token() {
+	public function get_auth_token( $timeout = 30 ) {
 		// Check cached token first.
 		$transient_key = 'uqpay_auth_token_' . md5( $this->client_id . $this->client_secret );
 		$cached        = get_transient( $transient_key );
@@ -66,7 +68,7 @@ class UQPAY_API {
 		$response = wp_remote_post(
 			$url,
 			array(
-				'timeout' => 30,
+				'timeout' => $timeout,
 				'headers' => array(
 					'Content-Type'    => 'application/json',
 					'Accept'          => 'application/json',
@@ -173,24 +175,39 @@ class UQPAY_API {
 	}
 
 	/**
+	 * List the merchant's ACTIVE payment products.
+	 * GET /v2/payment/payment_products?status=ACTIVE
+	 *
+	 * Requires the API key scope payment:product:read.
+	 *
+	 * @param int $timeout Request timeout in seconds.
+	 * @return array
+	 */
+	public function get_payment_products( $timeout = 10 ) {
+		return $this->request( 'GET', '/v2/payment/payment_products?status=ACTIVE', array(), '', $timeout );
+	}
+
+	/**
 	 * Make an authenticated API request.
 	 *
 	 * @param string $method   HTTP method (GET, POST).
 	 * @param string $endpoint API endpoint path.
 	 * @param array  $body     Request body for POST requests.
+	 * @param string $idempotency_key Optional idempotency key for POST requests.
+	 * @param int    $timeout  Request timeout in seconds.
 	 * @return array {success: bool, data?: array, error?: string, message?: string}
 	 */
-	private function request( $method, $endpoint, $body = array(), $idempotency_key = '' ) {
-		return $this->do_request( $method, $endpoint, $body, $idempotency_key, true );
+	private function request( $method, $endpoint, $body = array(), $idempotency_key = '', $timeout = 30 ) {
+		return $this->do_request( $method, $endpoint, $body, $idempotency_key, true, $timeout );
 	}
 
 	/**
 	 * Execute the API request, with optional single retry on 401.
 	 */
-	private function do_request( $method, $endpoint, $body, $idempotency_key, $retry_on_401 ) {
+	private function do_request( $method, $endpoint, $body, $idempotency_key, $retry_on_401, $timeout = 30 ) {
 		// Auto-authenticate if no token is available.
 		if ( ! $this->auth_token ) {
-			$auth = $this->get_auth_token();
+			$auth = $this->get_auth_token( $timeout );
 			if ( ! $auth['success'] ) {
 				return $auth;
 			}
@@ -198,7 +215,7 @@ class UQPAY_API {
 
 		$args = array(
 			'method'  => $method,
-			'timeout' => 30,
+			'timeout' => $timeout,
 			'headers' => array(
 				'Content-Type' => 'application/json',
 				'Accept'       => 'application/json',
@@ -243,11 +260,11 @@ class UQPAY_API {
 			UQPAY_Logger::log( 'Auth token expired, refreshing and retrying [' . $method . ' ' . $endpoint . ']' );
 			$this->auth_token = null;
 			delete_transient( 'uqpay_auth_token_' . md5( $this->client_id . $this->client_secret ) );
-			$auth = $this->get_auth_token();
+			$auth = $this->get_auth_token( $timeout );
 			if ( ! $auth['success'] ) {
 				return $auth;
 			}
-			return $this->do_request( $method, $endpoint, $body, $idempotency_key, false );
+			return $this->do_request( $method, $endpoint, $body, $idempotency_key, false, $timeout );
 		}
 
 		if ( $status_code >= 400 ) {
