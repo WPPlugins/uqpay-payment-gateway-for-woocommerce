@@ -8,6 +8,7 @@
  * - Retrieve Payment Intent (GET /v2/payment_intents/{id})
  * - Create Refund (POST /v2/payment/refunds)
  * - Retrieve Refund (GET /v2/payment/refunds/{id})
+ * - List Refunds of a payment (GET /v2/payment/refunds?payment_intent_id=)
  * - List Payment Products (GET /v2/payment/payment_products)
  */
 
@@ -27,17 +28,22 @@ class UQPAY_API {
 	/** @var string|null */
 	private $auth_token = null;
 
+	/** @var string Sub-account (UUID) the requests are made for; '' = the main account. */
+	private $account_id;
+
 	/**
 	 * Constructor.
 	 *
 	 * @param string $client_id     UQPAY Client ID.
 	 * @param string $client_secret UQPAY Client Secret.
 	 * @param bool   $is_sandbox    Whether to use sandbox endpoints.
+	 * @param string $account_id    Optional sub-account ID, sent as x-on-behalf-of.
 	 */
-	public function __construct( $client_id, $client_secret, $is_sandbox = true ) {
+	public function __construct( $client_id, $client_secret, $is_sandbox = true, $account_id = '' ) {
 		$this->client_id     = $client_id;
 		$this->client_secret = $client_secret;
 		$this->base_url      = $is_sandbox ? UQPAY_API_SANDBOX_URL : UQPAY_API_LIVE_URL;
+		$this->account_id    = (string) $account_id;
 	}
 
 	/**
@@ -152,11 +158,80 @@ class UQPAY_API {
 	 * Create a refund.
 	 * POST /v2/payment/refunds
 	 *
-	 * @param array $params {payment_intent_id, payment_attempt_id, amount, reason, metadata}.
+	 * UQPAY returns the original refund when an idempotency key is sent again,
+	 * even with a different amount: never reuse a key for another amount.
+	 *
+	 * @param array  $params          {payment_intent_id, payment_attempt_id, amount, reason, metadata}.
+	 * @param string $idempotency_key Optional idempotency key (UUID).
 	 * @return array
 	 */
-	public function create_refund( $params ) {
-		return $this->request( 'POST', '/v2/payment/refunds', $params );
+	public function create_refund( $params, $idempotency_key = '' ) {
+		return $this->request( 'POST', '/v2/payment/refunds', $params, $idempotency_key );
+	}
+
+	/**
+	 * Find the refund of a payment that was sent with the given reference
+	 * (metadata.wc_refund_key).
+	 *
+	 * @param string $payment_intent_id Payment Intent ID.
+	 * @param string $refund_key        Reference stored in the refund metadata.
+	 * @return array {success: bool, data?: array|null} data is null when UQPAY has no such refund.
+	 */
+	public function find_refund( $payment_intent_id, $refund_key ) {
+		$page_size = 50;
+		// A payment has few refunds; the page limit only prevents an endless loop.
+		for ( $page = 1; $page <= 10; $page++ ) {
+			$result = $this->request( 'GET', '/v2/payment/refunds?payment_intent_id=' . rawurlencode( $payment_intent_id ) . '&page_size=' . $page_size . '&page_number=' . $page );
+			if ( ! $result['success'] ) {
+				return $result;
+			}
+			$refunds = $result['data']['data'] ?? null;
+			if ( ! is_array( $refunds ) ) {
+				break;
+			}
+			foreach ( $refunds as $refund ) {
+				if ( is_array( $refund ) && ( $refund['metadata']['wc_refund_key'] ?? '' ) === $refund_key ) {
+					return array(
+						'success' => true,
+						'data'    => $refund,
+					);
+				}
+			}
+			if ( count( $refunds ) < $page_size ) {
+				return array(
+					'success' => true,
+					'data'    => null,
+				);
+			}
+		}
+
+		return array(
+			'success' => false,
+			'error'   => 'bad_response',
+			'message' => 'Refund list could not be read',
+		);
+	}
+
+	/**
+	 * Whether a failed request was certainly not carried out by UQPAY.
+	 *
+	 * Timeouts, server errors, unreadable responses and "still processing"
+	 * answers (HTTP 400 with a numeric code) are not certain.
+	 *
+	 * @param array $result Failed result from this class.
+	 * @return bool
+	 */
+	public static function is_definite_failure( $result ) {
+		$error = (string) ( $result['error'] ?? '' );
+		if ( in_array( $error, array( 'auth_error', 'invalid_account_id' ), true ) ) {
+			return true; // The request was never sent.
+		}
+		$status = (int) ( $result['status'] ?? 0 );
+		return $status >= 400 && $status < 500
+			&& ! in_array( $status, array( 408, 409, 425, 429 ), true )
+			&& 'api_error' !== $error
+			&& 0 !== strpos( $error, 'idempotency' )
+			&& 1 === preg_match( '/^[a-z][a-z0-9_]*$/', $error );
 	}
 
 	/**
@@ -205,6 +280,17 @@ class UQPAY_API {
 	 * Execute the API request, with optional single retry on 401.
 	 */
 	private function do_request( $method, $endpoint, $body, $idempotency_key, $retry_on_401, $timeout = 30 ) {
+		// Never fall back to the main account: a malformed sub-account ID stops
+		// the request, so a payment cannot reach the wrong account.
+		if ( '' !== $this->account_id && ! UQPAY_Helper::is_valid_account_id( $this->account_id ) ) {
+			UQPAY_Logger::log( 'API request blocked [' . $method . ' ' . $endpoint . ']: the sub-account ID is not a valid account ID.', 'error' );
+			return array(
+				'success' => false,
+				'error'   => 'invalid_account_id',
+				'message' => 'The UQPAY sub-account ID is not valid.',
+			);
+		}
+
 		// Auto-authenticate if no token is available.
 		if ( ! $this->auth_token ) {
 			$auth = $this->get_auth_token( $timeout );
@@ -223,6 +309,12 @@ class UQPAY_API {
 				'x-client-id'  => $this->client_id,
 			),
 		);
+
+		// Act for the sub-account. Not sent on the token request, which always
+		// belongs to the main account.
+		if ( '' !== $this->account_id ) {
+			$args['headers']['x-on-behalf-of'] = $this->account_id;
+		}
 
 		// Add idempotency key for POST requests.
 		if ( 'POST' === $method ) {
@@ -269,11 +361,12 @@ class UQPAY_API {
 
 		if ( $status_code >= 400 ) {
 			$err_message = sanitize_text_field( $response_body['message'] ?? 'Unknown error' );
-			$err_code    = sanitize_key( $response_body['error'] ?? 'api_error' );
+			$err_code    = sanitize_key( $response_body['error'] ?? ( $response_body['code'] ?? 'api_error' ) );
 			UQPAY_Logger::log( 'API Error [' . $method . ' ' . $endpoint . '] HTTP ' . absint( $status_code ) . ': ' . $err_message, 'error' );
 			return array(
 				'success' => false,
 				'error'   => $err_code,
+				'status'  => (int) $status_code,
 				'message' => $err_message ?: ( 'API request failed (HTTP ' . absint( $status_code ) . ')' ),
 			);
 		}

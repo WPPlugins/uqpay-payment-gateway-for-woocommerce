@@ -4,13 +4,13 @@ msgid ""
 msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Content-Type: text/plain; charset=UTF-8\n"
-"Language-Team: UQPAY <support@uqpay.com>\n"
-"Last-Translator: UQPAY <support@uqpay.com>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-22T04:04:48+00:00\n"
-"Project-Id-Version: UQPAY Payment Gateway for WooCommerce 1.1.0\n"
-"Report-Msgid-Bugs-To: https://www.uqpay.com\n"
+"POT-Creation-Date: 2026-12-24T12:29:13+00:00\n"
+"Project-Id-Version: UQPAY Payment Gateway for WooCommerce 1.2.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/uqpay-payment-gateway-for-woocommerce\n"
 "X-Domain: uqpay-payment-gateway-for-woocommerce\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -35,386 +35,482 @@ msgid "https://www.uqpay.com"
 msgstr ""
 
 #: includes/class-uqpay-blocks-card.php:26
-#: includes/class-uqpay-gateway-card.php:53
-#: includes/class-uqpay-gateway-card.php:200
-#: includes/class-uqpay-payment-products.php:265
-#: includes/class-uqpay-payment-products.php:317
-#: includes/class-uqpay-payment-products.php:329
+#: includes/class-uqpay-gateway-card.php:59
+#: includes/class-uqpay-gateway-card.php:284
+#: includes/class-uqpay-payment-products.php:266
+#: includes/class-uqpay-payment-products.php:318
+#: includes/class-uqpay-payment-products.php:330
 msgid "Pay with UQPAY"
 msgstr ""
 
 #: includes/class-uqpay-blocks-card.php:31
-#: includes/class-uqpay-payment-products.php:294
+#: includes/class-uqpay-payment-products.php:295
 msgid "Select “Place order” to see available payment methods."
 msgstr ""
 
 #: includes/class-uqpay-blocks-card.php:63
-#: includes/class-uqpay-gateway-card.php:405
+#: includes/class-uqpay-gateway-card.php:530
 msgid "TEST MODE — no real charges will be made."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:39
+#: includes/class-uqpay-gateway-card.php:45
 msgid "UQPAY Payment Gateway"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:40
+#: includes/class-uqpay-gateway-card.php:46
 msgid "Accept card payments via UQPAY. Supports 3D Secure (3DS) authentication."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:54
-#: includes/class-uqpay-gateway-card.php:207
-#: includes/class-uqpay-payment-products.php:278
+#: includes/class-uqpay-gateway-card.php:60
+#: includes/class-uqpay-gateway-card.php:291
+#: includes/class-uqpay-payment-products.php:279
 msgid "Pay securely with your credit card, debit card, or QR wallet."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:115
+#: includes/class-uqpay-gateway-card.php:131
+msgid "UQPAY Payment Gateway is switched off. Correct the Sub-account ID, or leave it empty to use your main account, then save again."
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:137
 msgid "UQPAY Payment Gateway has been enabled."
 msgstr ""
 
 #. translators: %s: comma-separated list of missing credential names
-#: includes/class-uqpay-gateway-card.php:128
+#: includes/class-uqpay-gateway-card.php:150
 #, php-format
 msgid "UQPAY Payment Gateway cannot be enabled. Missing credentials: %s"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:159
-#: includes/class-uqpay-gateway-card.php:232
-#: includes/class-uqpay-plugin.php:190
-msgid "Test Client ID"
+#: includes/class-uqpay-gateway-card.php:174
+msgid "Test Sub-account ID"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:160
-#: includes/class-uqpay-gateway-card.php:250
-#: includes/class-uqpay-plugin.php:191
-msgid "Live Client ID"
+#: includes/class-uqpay-gateway-card.php:185
+msgid "Live Sub-account ID"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:164
-#: includes/class-uqpay-gateway-card.php:238
-#: includes/class-uqpay-plugin.php:195
-msgid "Test API Key"
+#: includes/class-uqpay-gateway-card.php:210
+msgid "Until you correct it, no sub-account is used and payments go to your main account."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:165
-#: includes/class-uqpay-gateway-card.php:256
-#: includes/class-uqpay-plugin.php:196
-msgid "Live API Key"
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:169
-#: includes/class-uqpay-gateway-card.php:244
-#: includes/class-uqpay-plugin.php:200
-msgid "Test Webhook Secret"
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:170
-#: includes/class-uqpay-gateway-card.php:262
-#: includes/class-uqpay-plugin.php:201
-msgid "Live Webhook Secret"
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:187
-msgid "Card Payment Settings"
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:191
-msgid "Enable/Disable"
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:193
-msgid "Enable UQPAY Card Payments"
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:197
-msgid "Title"
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:199
-msgid "Card payment method title displayed at checkout."
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:204
-msgid "Description"
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:206
-msgid "Shown below the payment title at checkout."
+#: includes/class-uqpay-gateway-card.php:212
+msgid "The sub-account that was saved before is still used."
 msgstr ""
 
 #: includes/class-uqpay-gateway-card.php:214
+msgid "The ID that was saved before is not valid either, so payments fail until you correct or clear it."
+msgstr ""
+
+#. translators: 1: field name, 2: sentence saying which account is used now
+#: includes/class-uqpay-gateway-card.php:220
+#, php-format
+msgid "%1$s was not saved: enter the long account ID (for example 18523f72-f4de-4f9c-bb8e-ec7d1c4f32be), not the short ID that starts with “CB”. %2$s"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:243
+#: includes/class-uqpay-gateway-card.php:316
+#: includes/class-uqpay-plugin.php:193
+msgid "Test Client ID"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:244
+#: includes/class-uqpay-gateway-card.php:340
+#: includes/class-uqpay-plugin.php:194
+msgid "Live Client ID"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:248
+#: includes/class-uqpay-gateway-card.php:322
+#: includes/class-uqpay-plugin.php:198
+msgid "Test API Key"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:249
+#: includes/class-uqpay-gateway-card.php:346
+#: includes/class-uqpay-plugin.php:199
+msgid "Live API Key"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:253
+#: includes/class-uqpay-gateway-card.php:334
+#: includes/class-uqpay-plugin.php:203
+msgid "Test Webhook Secret"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:254
+#: includes/class-uqpay-gateway-card.php:358
+#: includes/class-uqpay-plugin.php:204
+msgid "Live Webhook Secret"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:271
+msgid "Card Payment Settings"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:275
+msgid "Enable/Disable"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:277
+msgid "Enable UQPAY Card Payments"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:281
+msgid "Title"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:283
+msgid "Card payment method title displayed at checkout."
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:288
+msgid "Description"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:290
+msgid "Shown below the payment title at checkout."
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:298
 msgid "API Credentials"
 msgstr ""
 
 #. translators: %1$s: webhook URL, %2$s: opening link tag, %3$s: closing link tag
-#: includes/class-uqpay-gateway-card.php:218
+#: includes/class-uqpay-gateway-card.php:302
 #, php-format
 msgid "Your Webhook URL (paste this in your UQPAY Dashboard when creating the webhook secret):%1$sDon't have credentials yet? %2$sRegister at uqpay.com%3$s to get your Client ID, API Key, and Webhook Secret."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:225
+#: includes/class-uqpay-gateway-card.php:309
 msgid "Test Mode"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:227
+#: includes/class-uqpay-gateway-card.php:311
 msgid "Enable sandbox/test mode"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:229
+#: includes/class-uqpay-gateway-card.php:313
 msgid "Use UQPAY sandbox credentials for testing. Disable for live payments."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:234
+#: includes/class-uqpay-gateway-card.php:318
 msgid "Your UQPAY sandbox Client ID."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:240
+#: includes/class-uqpay-gateway-card.php:324
 msgid "Your UQPAY sandbox API Key."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:246
+#: includes/class-uqpay-gateway-card.php:328
+msgid "Test Sub-account ID (optional)"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:331
+#: includes/class-uqpay-gateway-card.php:355
+msgid "Leave empty to take payments with your main account. To take payments for a sub-account, enter its long account ID, not the short ID that starts with “CB”. Keep using the main account's Client ID, API Key and Webhook Secret. The sub-account needs active payment products and a payment balance in your store currency."
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:336
 msgid "Your UQPAY sandbox Webhook signing secret."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:252
+#: includes/class-uqpay-gateway-card.php:342
 msgid "Your UQPAY production Client ID."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:258
+#: includes/class-uqpay-gateway-card.php:348
 msgid "Your UQPAY production API Key."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:264
+#: includes/class-uqpay-gateway-card.php:352
+msgid "Live Sub-account ID (optional)"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:360
 msgid "Your UQPAY production Webhook signing secret."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:270
+#: includes/class-uqpay-gateway-card.php:366
 msgid "Advanced Settings"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:274
+#: includes/class-uqpay-gateway-card.php:370
 msgid "Debug Logging"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:276
+#: includes/class-uqpay-gateway-card.php:372
 msgid "Log UQPAY events to WooCommerce → Status → Logs"
 msgstr ""
 
 #. translators: %s: Webhook URL
-#: includes/class-uqpay-gateway-card.php:296
+#: includes/class-uqpay-gateway-card.php:392
 #, php-format
 msgid "Webhook URL (enter this in your UQPAY Dashboard): %s"
 msgstr ""
 
 #: includes/class-uqpay-gateway-card.php:422
+#, php-format
+msgid "Payments go to: sub-account %s"
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:423
+msgid "Payments are blocked: the saved Sub-account ID is not valid. Correct or clear it."
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:427
+msgid "Live payments go to: your main account. You set a sub-account for test mode only; enter the Live Sub-account ID if live payments should go to a sub-account."
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:547
 msgid "Order not found. Please try again."
 msgstr ""
 
 #. translators: %s: WooCommerce order number
-#: includes/class-uqpay-gateway-card.php:461
+#: includes/class-uqpay-gateway-card.php:590
 #, php-format
 msgid "WooCommerce Order #%s"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:466
+#: includes/class-uqpay-gateway-card.php:595
 msgid "Unknown error"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:468
-#: includes/class-uqpay-gateway-card.php:478
+#: includes/class-uqpay-gateway-card.php:597
+#: includes/class-uqpay-gateway-card.php:607
 msgid "Payment could not be initiated. Please try again."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:523
+#: includes/class-uqpay-gateway-card.php:658
 msgid "Order not found."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:527
+#: includes/class-uqpay-gateway-card.php:662
 msgid "Refund amount must be greater than zero."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:534
+#: includes/class-uqpay-gateway-card.php:669
 msgid "Missing UQPAY Payment Intent ID. Cannot process refund."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:543
+#: includes/class-uqpay-gateway-card.php:678
 msgid "WooCommerce refund"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:556
+#: includes/class-uqpay-gateway-card.php:691
 msgid "A refund is already being processed for this order. Please wait and try again."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:571
-msgid "Refund failed."
-msgstr ""
-
 #. translators: 1: Refund ID 2: Amount 3: Currency
-#: includes/class-uqpay-gateway-card.php:598
+#: includes/class-uqpay-gateway-card.php:733
 #, php-format
 msgid "UQPAY refund failed. Refund ID: %1$s, Amount: %2$s %3$s"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:605
+#: includes/class-uqpay-gateway-card.php:740
 msgid "Refund was rejected by the payment processor. Please try again or contact UQPAY support."
 msgstr ""
 
 #. translators: 1: Refund ID 2: Amount 3: Currency 4: Status
-#: includes/class-uqpay-gateway-card.php:621
+#: includes/class-uqpay-gateway-card.php:757
 #, php-format
 msgid "UQPAY refund initiated. Refund ID: %1$s, Amount: %2$s %3$s, Status: %4$s"
 msgstr ""
 
+#: includes/class-uqpay-gateway-card.php:791
+msgid "An earlier refund was not confirmed, and UQPAY did not allow the plugin to check it. Make sure the API key has the payment:refund:read permission, or check the refund in the UQPAY dashboard. No new refund was made."
+msgstr ""
+
+#. translators: 1: amount and currency, 2: UQPAY refund ID
+#: includes/class-uqpay-gateway-card.php:823
+#, php-format
+msgid "The earlier refund of %1$s was completed by UQPAY (%2$s) and is already recorded in this order. No new refund was made. Reload the page; if you want to make another refund, enter it again."
+msgstr ""
+
+#. translators: %s: amount and currency
+#: includes/class-uqpay-gateway-card.php:838
+#, php-format
+msgid "An earlier refund of %s did reach UQPAY but is not recorded here yet. Refund exactly that amount to record it (the customer is not refunded again), then make the new refund."
+msgstr ""
+
+#. translators: 1: WooCommerce refund number, 2: amount and currency
+#: includes/class-uqpay-gateway-card.php:857
+#, php-format
+msgid "This order shows refund #%1$s of %2$s, but UQPAY did not make that refund. If the customer was not paid back in another way, delete it from the order first. Then refund again. No new refund was made."
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:889
+msgid "Refund failed."
+msgstr ""
+
+#. translators: %s: amount and currency
+#: includes/class-uqpay-gateway-card.php:954
+#, php-format
+msgid "UQPAY has not confirmed the refund of %s yet. It may still go through. Wait a few minutes, then refund the same amount again: the plugin first checks with UQPAY, so the customer is not refunded twice."
+msgstr ""
+
 #. translators: 1: Payment Intent ID 2: mismatch description
-#: includes/class-uqpay-helper.php:256
+#: includes/class-uqpay-helper.php:300
 #, php-format
 msgid "UQPAY reported a successful payment (PI: %1$s) that does not match this order: %2$s. The order was not marked as paid. Please review it in the UQPAY dashboard."
 msgstr ""
 
 #. translators: 1: Source label 2: Payment Intent ID
-#: includes/class-uqpay-helper.php:319
+#: includes/class-uqpay-helper.php:363
 #, php-format
 msgid "%1$s: Payment succeeded. PI: %2$s"
 msgstr ""
 
-#: includes/class-uqpay-payment-products.php:259
+#: includes/class-uqpay-payment-products.php:260
 msgid "Card or QR code"
 msgstr ""
 
-#: includes/class-uqpay-payment-products.php:261
+#: includes/class-uqpay-payment-products.php:262
 msgid "Credit or debit card"
 msgstr ""
 
-#: includes/class-uqpay-payment-products.php:263
+#: includes/class-uqpay-payment-products.php:264
 msgid "Pay by QR code"
 msgstr ""
 
 #. translators: Start of the redirect line. The UQPAY logo follows, then a separate end-of-sentence string (usually ".").
-#: includes/class-uqpay-payment-products.php:291
+#: includes/class-uqpay-payment-products.php:292
 msgid "Select “Place order” to continue to"
 msgstr ""
 
-#: includes/class-uqpay-payment-products.php:292
+#: includes/class-uqpay-payment-products.php:293
 msgctxt "end of the redirect line, after the UQPAY logo"
 msgid "."
 msgstr ""
 
-#: includes/class-uqpay-payment-products.php:341
+#: includes/class-uqpay-payment-products.php:344
+msgid "Check that the Sub-account ID belongs to an active sub-account under this main account, and that the API key has the payment:product:read permission."
+msgstr ""
+
+#: includes/class-uqpay-payment-products.php:349
 msgid "UQPAY couldn't sign in with these API credentials from this server. Check the Client ID and API Key, and that this server's IP address is on the key's IP allowlist."
 msgstr ""
 
-#: includes/class-uqpay-payment-products.php:343
+#: includes/class-uqpay-payment-products.php:351
 msgid "Couldn't reach UQPAY (network error or timeout). It is retried automatically."
 msgstr ""
 
-#: includes/class-uqpay-payment-products.php:345
+#: includes/class-uqpay-payment-products.php:354
+msgid "UQPAY did not accept the Sub-account ID, so payments will fail. Check that it is the long account ID of an active sub-account under this main account."
+msgstr ""
+
+#: includes/class-uqpay-payment-products.php:356
+msgid "This UQPAY account is not set up for online payments yet. Ask UQPAY to confirm its business category (MCC) and activate payment products."
+msgstr ""
+
+#: includes/class-uqpay-payment-products.php:358
 msgid "UQPAY returned an unexpected response. It is retried automatically."
 msgstr ""
 
-#: includes/class-uqpay-payment-products.php:347
+#: includes/class-uqpay-payment-products.php:360
 msgid "Check that the API key has the payment:product:read permission."
 msgstr ""
 
-#: includes/class-uqpay-payment-products.php:508
+#: includes/class-uqpay-payment-products.php:521
 msgid "Shown at checkout: enter your API credentials and save to check which payment methods are active."
 msgstr ""
 
-#: includes/class-uqpay-payment-products.php:513
+#: includes/class-uqpay-payment-products.php:526
 msgid "Shown at checkout: not checked yet. Save the settings to check now."
 msgstr ""
 
 #. translators: 1: payment method title, 2: date and time
-#: includes/class-uqpay-payment-products.php:525
+#: includes/class-uqpay-payment-products.php:538
 #, php-format
 msgid "Shown at checkout: “%1$s” without brand icons · last checked %2$s. Background refresh hasn't run recently — save the settings to refresh now; check that WP-Cron is working."
 msgstr ""
 
 #. translators: 1: payment method title, 2: error code, 3: date and time, 4: advice sentence
-#: includes/class-uqpay-payment-products.php:534
+#: includes/class-uqpay-payment-products.php:547
 #, php-format
 msgid "Shown at checkout: “%1$s” without brand icons. The payment products lookup failed (%2$s) · last checked %3$s. %4$s"
 msgstr ""
 
 #. translators: 1: payment method title, 2: date and time
-#: includes/class-uqpay-payment-products.php:549
+#: includes/class-uqpay-payment-products.php:562
 #, php-format
 msgid "Shown at checkout: “%1$s” without brand icons. UQPAY found no active online payment products for this account · last checked %2$s. Buyers still see “%1$s”; contact UQPAY to check which payment products are active on your account."
 msgstr ""
 
 #. translators: %s: date and time
-#: includes/class-uqpay-payment-products.php:556
-#: includes/class-uqpay-payment-products.php:624
+#: includes/class-uqpay-payment-products.php:569
+#: includes/class-uqpay-payment-products.php:637
 #, php-format
 msgid "(a newer check failed at %s; the last good result is shown)"
 msgstr ""
 
 #. translators: 1: payment method title, 2: date and time of the last successful check, 3: date and time of the failed check
-#: includes/class-uqpay-payment-products.php:566
+#: includes/class-uqpay-payment-products.php:579
 #, php-format
 msgid "Shown at checkout: “%1$s” without brand icons. The check on %2$s found no active online payment products, but the latest check failed (%3$s), so UQPAY is shown as “%1$s” until a check succeeds."
 msgstr ""
 
 #. translators: %s: date and time
-#: includes/class-uqpay-payment-products.php:576
+#: includes/class-uqpay-payment-products.php:589
 #, php-format
 msgid "Shown at checkout: nothing. UQPAY is hidden because two checks in a row found no active online payment products for this account · last checked %s"
 msgstr ""
 
 #. translators: 1: payment method title, 2: date and time
-#: includes/class-uqpay-payment-products.php:584
+#: includes/class-uqpay-payment-products.php:597
 #, php-format
 msgid "Shown at checkout: “%1$s” without brand icons. UQPAY reports no active online payment products for this account · last checked %2$s. If the next check (in about 10 minutes, or when you save the settings) confirms this, UQPAY will be hidden at checkout."
 msgstr ""
 
 #. translators: 1: brand name, 2: currency code
-#: includes/class-uqpay-payment-products.php:598
+#: includes/class-uqpay-payment-products.php:611
 #, php-format
 msgid "%1$s (%2$s orders only)"
 msgstr ""
 
 #. translators: %s: payment method title
-#: includes/class-uqpay-payment-products.php:611
+#: includes/class-uqpay-payment-products.php:624
 #, php-format
 msgid "“%s” without brand icons (no active product has an icon yet)"
 msgstr ""
 
 #. translators: 1: list of payment brands, 2: date and time
-#: includes/class-uqpay-payment-products.php:616
+#: includes/class-uqpay-payment-products.php:629
 #, php-format
 msgid "Shown at checkout: %1$s · last checked %2$s"
 msgstr ""
 
-#: includes/class-uqpay-plugin.php:138
+#: includes/class-uqpay-plugin.php:141
 msgid "Settings"
 msgstr ""
 
 #. translators: 1: comma-separated missing credentials, 2: settings link
-#: includes/class-uqpay-plugin.php:207
+#: includes/class-uqpay-plugin.php:210
 #, php-format
 msgid "UQPAY Payment Gateway needs configuration. Missing: %1$s. %2$s"
 msgstr ""
 
-#: includes/class-uqpay-plugin.php:209
+#: includes/class-uqpay-plugin.php:212
 msgid "Configure now"
 msgstr ""
 
 #. translators: %s: settings link
-#: includes/class-uqpay-plugin.php:220
+#: includes/class-uqpay-plugin.php:223
 #, php-format
 msgid "UQPAY Payment Gateway is hidden at checkout: two checks in a row found no active online payment products for this account. Ask UQPAY to activate online payment products, then save the UQPAY settings to check again. %s"
 msgstr ""
 
-#: includes/class-uqpay-plugin.php:221
-#: includes/class-uqpay-plugin.php:230
+#: includes/class-uqpay-plugin.php:224
+#: includes/class-uqpay-plugin.php:233
 msgid "Open settings"
 msgstr ""
 
 #. translators: 1: payment method title, 2: settings link
-#: includes/class-uqpay-plugin.php:228
+#: includes/class-uqpay-plugin.php:231
 #, php-format
 msgid "UQPAY Payment Gateway: UQPAY found no active online payment products for this account. Buyers still see “%1$s” at checkout, without payment brand logos. Contact UQPAY to check which payment products are active on your account, then save the UQPAY settings to check again. %2$s"
 msgstr ""
 
-#: includes/class-uqpay-plugin.php:238
+#: includes/class-uqpay-plugin.php:241
 msgid "UQPAY Payment Gateway: Your site is not using HTTPS. Card payments require HTTPS in production."
 msgstr ""
 
@@ -423,13 +519,13 @@ msgid "Payment verification failed. Please contact support."
 msgstr ""
 
 #. translators: %s: Payment status from UQPAY
-#: includes/class-uqpay-return-handler.php:149
+#: includes/class-uqpay-return-handler.php:148
 #, php-format
 msgid "UQPAY payment not completed. Status: %s"
 msgstr ""
 
-#: includes/class-uqpay-return-handler.php:152
-#: includes/class-uqpay-return-handler.php:164
+#: includes/class-uqpay-return-handler.php:151
+#: includes/class-uqpay-return-handler.php:163
 msgid "Payment was not completed. Please try again."
 msgstr ""
 
@@ -468,18 +564,18 @@ msgid "UQPAY webhook: Refund succeeded (ID: %1$s, %2$s %3$s) but WooCommerce ref
 msgstr ""
 
 #. translators: 1: Refund ID 2: Amount 3: Currency
-#: includes/class-uqpay-webhook.php:461
+#: includes/class-uqpay-webhook.php:466
 #, php-format
 msgid "UQPAY webhook: Refund from UQPAY dashboard succeeded. Refund ID: %1$s, Amount: %2$s %3$s. WooCommerce refund record created."
 msgstr ""
 
 #. translators: 1: Refund ID 2: Amount 3: Currency 4: Reason
-#: includes/class-uqpay-webhook.php:493
+#: includes/class-uqpay-webhook.php:498
 #, php-format
 msgid "UQPAY webhook: Refund FAILED. Refund ID: %1$s, Amount: %2$s %3$s, Reason: %4$s. Please retry or contact UQPAY support."
 msgstr ""
 
-#: uqpay-payment-gateway.php:65
-#: uqpay-payment-gateway.php:157
+#: uqpay-payment-gateway.php:67
+#: uqpay-payment-gateway.php:159
 msgid "UQPAY Payment Gateway requires WooCommerce to be installed and active."
 msgstr ""

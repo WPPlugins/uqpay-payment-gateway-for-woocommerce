@@ -14,12 +14,14 @@
         var testFields = [
             '#woocommerce_uqpay_card_test_client_id',
             '#woocommerce_uqpay_card_test_client_secret',
+            '#woocommerce_uqpay_card_test_account_id',
             '#woocommerce_uqpay_card_test_webhook_secret',
         ];
 
         var liveFields = [
             '#woocommerce_uqpay_card_live_client_id',
             '#woocommerce_uqpay_card_live_client_secret',
+            '#woocommerce_uqpay_card_live_account_id',
             '#woocommerce_uqpay_card_live_webhook_secret',
         ];
 

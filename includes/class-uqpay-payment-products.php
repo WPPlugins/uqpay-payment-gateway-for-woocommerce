@@ -54,13 +54,14 @@ class UQPAY_Payment_Products {
 	}
 
 	/**
-	 * Cache key for the active environment and client ID.
+	 * Cache key for the active environment, client ID and sub-account.
 	 *
 	 * @param array $creds From UQPAY_Helper::get_credentials_for_environment().
 	 * @return string
 	 */
 	private static function cache_key( $creds ) {
-		return md5( ( $creds['is_sandbox'] ? 'sandbox' : 'live' ) . '|' . $creds['client_id'] );
+		$account = '' !== $creds['account_id'] ? '|' . strtolower( $creds['account_id'] ) : '';
+		return md5( ( $creds['is_sandbox'] ? 'sandbox' : 'live' ) . '|' . $creds['client_id'] . $account );
 	}
 
 	/**
@@ -336,11 +337,23 @@ class UQPAY_Payment_Products {
 	 * @return string
 	 */
 	private static function get_error_advice( $error ) {
+		// UQPAY answers "forbidden" for an account that is not one of this main
+		// account's sub-accounts, as well as for a missing permission.
+		$creds = self::get_credentials();
+		if ( 'forbidden' === $error && $creds && '' !== $creds['account_id'] ) {
+			return __( 'Check that the Sub-account ID belongs to an active sub-account under this main account, and that the API key has the payment:product:read permission.', 'uqpay-payment-gateway-for-woocommerce' );
+		}
+
 		switch ( $error ) {
 			case 'auth_error':
 				return __( 'UQPAY couldn\'t sign in with these API credentials from this server. Check the Client ID and API Key, and that this server\'s IP address is on the key\'s IP allowlist.', 'uqpay-payment-gateway-for-woocommerce' );
 			case 'network_error':
 				return __( 'Couldn\'t reach UQPAY (network error or timeout). It is retried automatically.', 'uqpay-payment-gateway-for-woocommerce' );
+			case 'sub_account_not_found':
+			case 'invalid_account_id':
+				return __( 'UQPAY did not accept the Sub-account ID, so payments will fail. Check that it is the long account ID of an active sub-account under this main account.', 'uqpay-payment-gateway-for-woocommerce' );
+			case 'mcc_not_configured':
+				return __( 'This UQPAY account is not set up for online payments yet. Ask UQPAY to confirm its business category (MCC) and activate payment products.', 'uqpay-payment-gateway-for-woocommerce' );
 			case 'bad_response':
 				return __( 'UQPAY returned an unexpected response. It is retried automatically.', 'uqpay-payment-gateway-for-woocommerce' );
 			default:
@@ -423,7 +436,7 @@ class UQPAY_Payment_Products {
 			return;
 		}
 
-		$api      = new UQPAY_API( $creds['client_id'], $creds['client_secret'], $creds['is_sandbox'] );
+		$api      = new UQPAY_API( $creds['client_id'], $creds['client_secret'], $creds['is_sandbox'], $creds['account_id'] );
 		$response = $api->get_payment_products( self::TIMEOUT );
 		$codes    = self::parse_codes( $response );
 		$now      = time();

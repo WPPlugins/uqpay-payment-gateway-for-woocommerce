@@ -4,7 +4,7 @@ Tags: woocommerce, payment gateway, credit card, qr code, uqpay
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 7.0
@@ -28,6 +28,7 @@ UQPAY Payment Gateway enables merchants to accept card payments (Visa, Mastercar
 * WooCommerce HPOS compatible
 * Webhook support with HMAC-SHA512 verification
 * WooCommerce refund integration
+* Optional sub-account ID, to take payments for a UQPAY sub-account
 
 **Webhook IP Addresses:**
 
@@ -51,6 +52,12 @@ If your site uses a firewall, whitelist these IPs:
 = Where do I get my API credentials? =
 
 Log in to your UQPAY Dashboard and navigate to Settings → Developer.
+
+= Can I take payments for a UQPAY sub-account? =
+
+Yes. Keep the main account's Client ID, API Key and Webhook Secret, and enter the sub-account's ID in "Sub-account ID (optional)". Use the long account ID (for example `18523f72-f4de-4f9c-bb8e-ec7d1c4f32be`), not the short ID that starts with "CB". Payments, refunds and the payment logos at checkout then use that sub-account. Each order remembers the account it was paid with, so older orders can still be refunded after you change or clear this setting.
+
+The sub-account needs active payment products and a payment balance in your store currency. If payments fail with "Invalid order currency", ask UQPAY to set these up.
 
 = Is this PCI compliant? =
 
@@ -97,6 +104,7 @@ What data is sent and when:
 * When the customer returns from the hosted checkout, the plugin sends the Payment Intent ID to UQPAY to verify the final payment status.
 * When the merchant issues a refund from the WooCommerce admin, the plugin sends the original Payment Intent ID, the refund amount, currency, and an optional reason to UQPAY.
 * To show the right payment logos at checkout, the plugin asks UQPAY for the merchant's active payment products (when the settings are saved and in the background about every 6 hours). Only the merchant's API credentials are sent; no customer or order data.
+* If a sub-account ID is configured, it is sent with these requests so that UQPAY applies them to that sub-account.
 
 **2. UQPAY Hosted Checkout**
 
@@ -126,6 +134,9 @@ Payment brand icons (Visa, Mastercard, American Express, UnionPay, Alipay, WeCha
 
 == Upgrade Notice ==
 
+= 1.2.0 =
+New optional setting to take payments for a UQPAY sub-account. Nothing changes if you leave it empty. Also prevents a double refund when a refund is retried after a timeout.
+
 = 1.1.0 =
 The checkout now shows the card and QR wallet brands activated on your UQPAY account. Save the UQPAY settings once after updating.
 
@@ -139,6 +150,12 @@ Reliability and security fixes for webhooks and payment verification. Recommende
 Initial release.
 
 == Changelog ==
+
+= 1.2.0 =
+* New: optional "Sub-account ID" setting (test and live) to take payments for a UQPAY sub-account with the main account's API credentials. Payments, status checks, refunds and the payment logos at checkout use the sub-account. Nothing changes when it is empty.
+* New: each order stores the sub-account it was paid with, so refunds keep working after the setting is changed or cleared.
+* New: an ID in the wrong format is not saved, and an invalid ID stops the payment instead of using the main account.
+* Fix: retrying a refund after a timeout can no longer refund the customer twice. The plugin first checks with UQPAY whether the earlier refund went through.
 
 = 1.1.0 =
 * New: the checkout shows the payment brands activated on your UQPAY account (Visa, Mastercard, American Express, UnionPay, then Alipay, WeChat Pay and PayNow for SGD), with a title to match: "Card or QR code", "Credit or debit card" or "Pay by QR code". Classic and Blocks checkout.

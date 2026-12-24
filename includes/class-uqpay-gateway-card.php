@@ -25,8 +25,14 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 	/** @var string Active Webhook Secret. */
 	private $webhook_secret;
 
+	/** @var string Active sub-account ID; '' = the main account. */
+	private $account_id;
+
 	/** @var string Whether debug logging is enabled. */
 	private $logging;
+
+	/** @var array Sub-account ID fields rejected during the current settings save (field key => true). */
+	private $rejected_account_ids = array();
 
 	/** @var array|null Checkout display data, built once per request. */
 	private $checkout_display = null;
@@ -56,6 +62,7 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 		$this->client_id      = 'yes' === $this->testmode ? $this->get_option( 'test_client_id' ) : $this->get_option( 'live_client_id' );
 		$this->client_secret  = 'yes' === $this->testmode ? $this->get_option( 'test_client_secret' ) : $this->get_option( 'live_client_secret' );
 		$this->webhook_secret = 'yes' === $this->testmode ? $this->get_option( 'test_webhook_secret' ) : $this->get_option( 'live_webhook_secret' );
+		$this->account_id     = trim( (string) ( 'yes' === $this->testmode ? $this->get_option( 'test_account_id' ) : $this->get_option( 'live_account_id' ) ) );
 		$this->logging        = $this->get_option( 'logging', 'no' );
 
 		// Hooks.
@@ -102,12 +109,27 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 			return false;
 		}
 
+		$was_enabled                = 'yes' === $this->get_option( 'enabled' );
+		$old_testmode               = $this->get_option( 'testmode', 'yes' );
+		$this->rejected_account_ids = array();
+
 		$result = parent::process_admin_options();
 
 		// Re-read saved settings to check credentials.
 		$this->init_settings();
 
-		if ( $this->has_required_credentials() ) {
+		// The merchant entered a sub-account ID that was not accepted, and none
+		// was saved before: do not start taking payments (or live payments) with
+		// the main account.
+		$account_key = 'yes' === $this->get_option( 'testmode', 'yes' ) ? 'test_account_id' : 'live_account_id';
+		$is_starting = ! $was_enabled || $old_testmode !== $this->get_option( 'testmode', 'yes' );
+		$hold_enable = $is_starting && isset( $this->rejected_account_ids[ $account_key ] ) && '' === $this->get_option( $account_key );
+
+		if ( $hold_enable && $this->has_required_credentials() ) {
+			$this->update_option( 'enabled', 'no' );
+			$this->enabled = 'no';
+			WC_Admin_Settings::add_error( __( 'UQPAY Payment Gateway is switched off. Correct the Sub-account ID, or leave it empty to use your main account, then save again.', 'uqpay-payment-gateway-for-woocommerce' ) );
+		} elseif ( $this->has_required_credentials() ) {
 			// Auto-enable when all credentials are filled.
 			if ( 'yes' !== $this->get_option( 'enabled' ) ) {
 				$this->update_option( 'enabled', 'yes' );
@@ -139,6 +161,68 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Validate the Test Sub-account ID field (called by WC_Settings_API).
+	 *
+	 * @param string $key   Field key.
+	 * @param mixed  $value Posted value.
+	 * @return string
+	 */
+	public function validate_test_account_id_field( $key, $value ) {
+		return $this->validate_account_id( $key, $value, __( 'Test Sub-account ID', 'uqpay-payment-gateway-for-woocommerce' ) );
+	}
+
+	/**
+	 * Validate the Live Sub-account ID field (called by WC_Settings_API).
+	 *
+	 * @param string $key   Field key.
+	 * @param mixed  $value Posted value.
+	 * @return string
+	 */
+	public function validate_live_account_id_field( $key, $value ) {
+		return $this->validate_account_id( $key, $value, __( 'Live Sub-account ID', 'uqpay-payment-gateway-for-woocommerce' ) );
+	}
+
+	/**
+	 * Accept an empty value or a UUID; otherwise show an error and keep the
+	 * value that was saved before.
+	 *
+	 * @param string $key   Field key.
+	 * @param mixed  $value Posted value.
+	 * @param string $label Field name for the error message.
+	 * @return string
+	 */
+	private function validate_account_id( $key, $value, $label ) {
+		// Only '' or a UUID is accepted, so nothing else is stored or displayed.
+		// Do not strip characters first: malformed input must not become "empty".
+		$value = null === $value ? '' : $value;
+		$value = is_string( $value ) ? strtolower( trim( wp_unslash( $value ) ) ) : 'invalid';
+		if ( '' === $value || UQPAY_Helper::is_valid_account_id( $value ) ) {
+			return $value;
+		}
+
+		$this->rejected_account_ids[ $key ] = true;
+
+		$saved = trim( (string) $this->get_option( $key ) );
+		if ( '' === $saved ) {
+			$effect = __( 'Until you correct it, no sub-account is used and payments go to your main account.', 'uqpay-payment-gateway-for-woocommerce' );
+		} elseif ( UQPAY_Helper::is_valid_account_id( $saved ) ) {
+			$effect = __( 'The sub-account that was saved before is still used.', 'uqpay-payment-gateway-for-woocommerce' );
+		} else {
+			$effect = __( 'The ID that was saved before is not valid either, so payments fail until you correct or clear it.', 'uqpay-payment-gateway-for-woocommerce' );
+		}
+
+		WC_Admin_Settings::add_error(
+			sprintf(
+				/* translators: 1: field name, 2: sentence saying which account is used now */
+				__( '%1$s was not saved: enter the long account ID (for example 18523f72-f4de-4f9c-bb8e-ec7d1c4f32be), not the short ID that starts with “CB”. %2$s', 'uqpay-payment-gateway-for-woocommerce' ),
+				$label,
+				$effect
+			)
+		);
+		return $saved;
 	}
 
 	/**
@@ -240,6 +324,12 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 				'description' => __( 'Your UQPAY sandbox API Key.', 'uqpay-payment-gateway-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
+			'test_account_id'    => array(
+				'title'       => __( 'Test Sub-account ID (optional)', 'uqpay-payment-gateway-for-woocommerce' ),
+				'type'        => 'text',
+				'placeholder' => 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+				'description' => __( 'Leave empty to take payments with your main account. To take payments for a sub-account, enter its long account ID, not the short ID that starts with “CB”. Keep using the main account\'s Client ID, API Key and Webhook Secret. The sub-account needs active payment products and a payment balance in your store currency.', 'uqpay-payment-gateway-for-woocommerce' ),
+			),
 			'test_webhook_secret' => array(
 				'title'       => __( 'Test Webhook Secret', 'uqpay-payment-gateway-for-woocommerce' ),
 				'type'        => 'password',
@@ -257,6 +347,12 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 				'type'        => 'password',
 				'description' => __( 'Your UQPAY production API Key.', 'uqpay-payment-gateway-for-woocommerce' ),
 				'desc_tip'    => true,
+			),
+			'live_account_id'    => array(
+				'title'       => __( 'Live Sub-account ID (optional)', 'uqpay-payment-gateway-for-woocommerce' ),
+				'type'        => 'text',
+				'placeholder' => 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+				'description' => __( 'Leave empty to take payments with your main account. To take payments for a sub-account, enter its long account ID, not the short ID that starts with “CB”. Keep using the main account\'s Client ID, API Key and Webhook Secret. The sub-account needs active payment products and a payment balance in your store currency.', 'uqpay-payment-gateway-for-woocommerce' ),
 			),
 			'live_webhook_secret' => array(
 				'title'       => __( 'Live Webhook Secret', 'uqpay-payment-gateway-for-woocommerce' ),
@@ -300,9 +396,38 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 
 		echo '<p class="uqpay-products-status">' . esc_html( UQPAY_Payment_Products::get_admin_status() ) . '</p>';
 
+		$account_status = $this->get_account_status();
+		if ( '' !== $account_status ) {
+			echo '<p class="uqpay-account-status">' . esc_html( $account_status ) . '</p>';
+		}
+
 		echo '<table class="form-table">';
 		$this->generate_settings_html();
 		echo '</table>';
+	}
+
+	/**
+	 * Which account receives payments, for the settings page. Empty when no
+	 * sub-account is configured for test or live.
+	 *
+	 * @return string Plain text.
+	 */
+	private function get_account_status() {
+		$testmode = 'yes' === $this->get_option( 'testmode', 'yes' );
+		$active   = trim( (string) $this->get_option( $testmode ? 'test_account_id' : 'live_account_id' ) );
+
+		if ( '' !== $active ) {
+			return UQPAY_Helper::is_valid_account_id( $active )
+				/* translators: %s: sub-account ID */
+				? sprintf( __( 'Payments go to: sub-account %s', 'uqpay-payment-gateway-for-woocommerce' ), $active )
+				: __( 'Payments are blocked: the saved Sub-account ID is not valid. Correct or clear it.', 'uqpay-payment-gateway-for-woocommerce' );
+		}
+
+		if ( ! $testmode && '' !== trim( (string) $this->get_option( 'test_account_id' ) ) ) {
+			return __( 'Live payments go to: your main account. You set a sub-account for test mode only; enter the Live Sub-account ID if live payments should go to a sub-account.', 'uqpay-payment-gateway-for-woocommerce' );
+		}
+
+		return '';
 	}
 
 	/**
@@ -427,7 +552,7 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 		$order->set_payment_method_title( $this->get_order_title() );
 		$order->save();
 
-		$api = new UQPAY_API( $this->client_id, $this->client_secret, 'yes' === $this->testmode );
+		$api = new UQPAY_API( $this->client_id, $this->client_secret, 'yes' === $this->testmode, $this->account_id );
 
 		// Build the return URL — where customer comes back after paying.
 		// Use a single query param with base64-encoded data.
@@ -444,8 +569,12 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 		// Key is stored in order meta; generated once, reused on retry.
 		// The key is tied to the amount and currency: if the order total
 		// changed (e.g. the customer went back and edited the cart), a new key
-		// is used so a stale intent for the old amount is never reused.
+		// is used so a stale intent for the old amount is never reused. The same
+		// applies when the sub-account setting changed before the retry.
 		$idempotency_sig = UQPAY_Helper::format_amount( $order->get_total() ) . '|' . $order->get_currency();
+		if ( '' !== $this->account_id ) {
+			$idempotency_sig .= '|' . $this->account_id;
+		}
 		$idempotency_key = $order->get_meta( '_uqpay_idempotency_key' );
 		if ( empty( $idempotency_key ) || $order->get_meta( '_uqpay_idempotency_sig' ) !== $idempotency_sig ) {
 			$idempotency_key = wp_generate_uuid4();
@@ -482,6 +611,12 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 		// Store PI data on the order.
 		$order->update_meta_data( UQPAY_META_PI_ID, $pi_id );
 		$order->update_meta_data( UQPAY_META_ENVIRONMENT, 'yes' === $this->testmode ? 'sandbox' : 'live' );
+		// Refunds and status checks must use the account that owns this payment.
+		if ( '' !== $this->account_id ) {
+			$order->update_meta_data( UQPAY_META_ACCOUNT_ID, $this->account_id );
+		} else {
+			$order->delete_meta_data( UQPAY_META_ACCOUNT_ID );
+		}
 		$order->save();
 
 		UQPAY_Logger::log( 'PI created: ' . $pi_id . ' for order #' . $order->get_id() . '. Redirecting to hosted checkout.' );
@@ -558,20 +693,19 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 
 		// Use the environment stored on the order (set during payment), not the
 		// current testmode setting. Ensures sandbox orders can be refunded even
-		// if the merchant has since switched to live mode (or vice versa).
-		$order_env = $order->get_meta( UQPAY_META_ENVIRONMENT );
-		$creds     = UQPAY_Helper::get_credentials_for_environment( $order_env );
-		$api       = new UQPAY_API( $creds['client_id'], $creds['client_secret'], $creds['is_sandbox'] );
-		$result    = $api->create_refund( $refund_params );
+		// if the merchant has since switched to live mode (or vice versa). The
+		// sub-account also comes from the order.
+		$creds  = UQPAY_Helper::get_credentials_for_order( $order );
+		$api    = new UQPAY_API( $creds['client_id'], $creds['client_secret'], $creds['is_sandbox'], $creds['account_id'] );
+		$result = $this->send_refund_once( $order, $api, $refund_params );
 
-		if ( ! $result['success'] ) {
+		if ( is_wp_error( $result ) ) {
 			$this->unlock_order_refund( $order );
-			$err_message = sanitize_text_field( $result['message'] ?? '' );
-			UQPAY_Logger::log( 'Refund failed for order #' . $order_id . ': ' . $err_message, 'error' );
-			return new WP_Error( 'uqpay_refund_error', $err_message ?: __( 'Refund failed.', 'uqpay-payment-gateway-for-woocommerce' ) );
+			UQPAY_Logger::log( 'Refund failed for order #' . $order_id . ': ' . $result->get_error_message(), 'error' );
+			return $result;
 		}
 
-		$refund_data     = is_array( $result['data'] ?? null ) ? $result['data'] : array();
+		$refund_data     = $result;
 		$refund_id       = sanitize_text_field( $refund_data['payment_refund_id'] ?? '' );
 		$refund_status   = sanitize_text_field( $refund_data['refund_status'] ?? '' );
 		$refund_amount   = sanitize_text_field( $refund_data['amount'] ?? '' );
@@ -591,6 +725,7 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 
 		// If the refund is confirmed FAILED, don't tell WooCommerce it succeeded.
 		if ( 'FAILED' === $refund_status ) {
+			$order->delete_meta_data( UQPAY_META_PENDING_REFUND );
 			$this->unlock_order_refund( $order );
 			$order->add_order_note(
 				sprintf(
@@ -610,6 +745,7 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 		// each refund gets its own meta entry rather than overwriting the previous.
 		if ( $refund_id ) {
 			$order->add_meta_data( UQPAY_META_REFUND_ID, $refund_id, false );
+			$order->delete_meta_data( UQPAY_META_PENDING_REFUND );
 			$order->save();
 		}
 
@@ -632,6 +768,196 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 	}
 
 	/**
+	 * Send a refund to UQPAY without ever refunding the same request twice.
+	 *
+	 * A reference is stored on the order before the request is sent and is
+	 * removed once the result is known. If it is still there, an earlier
+	 * attempt ended without a clear answer (e.g. a timeout): UQPAY is asked
+	 * whether that refund exists before any money is sent again.
+	 *
+	 * @param WC_Order  $order  The order (refund-locked).
+	 * @param UQPAY_API $api    API client for the order's account.
+	 * @param array     $params Refund parameters.
+	 * @return array|WP_Error Refund data from UQPAY, with a refund ID.
+	 */
+	private function send_refund_once( $order, $api, $params ) {
+		$pending = $order->get_meta( UQPAY_META_PENDING_REFUND );
+		$pending = is_array( $pending ) && ! empty( $pending['key'] ) && isset( $pending['amount'] ) ? $pending : null;
+
+		if ( $pending ) {
+			$found = $api->find_refund( $params['payment_intent_id'], $pending['key'] );
+			if ( ! $found['success'] ) {
+				if ( in_array( (int) ( $found['status'] ?? 0 ), array( 401, 403, 404 ), true ) ) {
+					return new WP_Error( 'uqpay_refund_error', __( 'An earlier refund was not confirmed, and UQPAY did not allow the plugin to check it. Make sure the API key has the payment:refund:read permission, or check the refund in the UQPAY dashboard. No new refund was made.', 'uqpay-payment-gateway-for-woocommerce' ) );
+				}
+				return $this->get_unconfirmed_refund_error( $order, $pending['amount'] );
+			}
+
+			$refund    = $found['data'];
+			$made      = $refund && 'FAILED' !== ( $refund['refund_status'] ?? '' );
+			$refund_id = $refund ? sanitize_text_field( $refund['payment_refund_id'] ?? '' ) : '';
+			$is_recent = time() - (int) ( $pending['time'] ?? 0 ) < 5 * MINUTE_IN_SECONDS;
+			$money     = $pending['amount'] . ' ' . $order->get_currency();
+
+			if ( $made && '' === $refund_id ) {
+				return $this->get_unconfirmed_refund_error( $order, $pending['amount'] );
+			}
+
+			// WooCommerce may already show this refund: recorded by the webhook, left
+			// behind when PHP stopped during the refund, or added manually.
+			$is_stored = $made && in_array( $refund_id, $this->get_stored_refund_ids( $order ), true );
+			$record    = $is_stored ? null : $this->get_unsent_refund_record( $order, $pending );
+
+			if ( $made && ( $is_stored || $record ) ) {
+				if ( ! $is_stored ) {
+					$record->set_refunded_payment( true ); // Do not match this record again.
+					$record->save();
+					$order->add_meta_data( UQPAY_META_REFUND_ID, $refund_id, false );
+				}
+				$order->delete_meta_data( UQPAY_META_PENDING_REFUND );
+				$order->save_meta_data();
+				return new WP_Error(
+					'uqpay_refund_error',
+					sprintf(
+						/* translators: 1: amount and currency, 2: UQPAY refund ID */
+						__( 'The earlier refund of %1$s was completed by UQPAY (%2$s) and is already recorded in this order. No new refund was made. Reload the page; if you want to make another refund, enter it again.', 'uqpay-payment-gateway-for-woocommerce' ),
+						$money,
+						$refund_id
+					)
+				);
+			}
+
+			if ( $made ) {
+				if ( $pending['amount'] === $params['amount'] ) {
+					return $refund;
+				}
+				return new WP_Error(
+					'uqpay_refund_error',
+					sprintf(
+						/* translators: %s: amount and currency */
+						__( 'An earlier refund of %s did reach UQPAY but is not recorded here yet. Refund exactly that amount to record it (the customer is not refunded again), then make the new refund.', 'uqpay-payment-gateway-for-woocommerce' ),
+						$money
+					)
+				);
+			}
+
+			// UQPAY has no such refund, or it failed. A request sent a moment ago may
+			// still show up, so wait before a different refund is sent.
+			if ( ! $refund && $is_recent && ( $record || $pending['amount'] !== $params['amount'] ) ) {
+				return $this->get_unconfirmed_refund_error( $order, $pending['amount'] );
+			}
+
+			if ( $record ) {
+				$order->delete_meta_data( UQPAY_META_PENDING_REFUND );
+				$order->save_meta_data();
+				return new WP_Error(
+					'uqpay_refund_error',
+					sprintf(
+						/* translators: 1: WooCommerce refund number, 2: amount and currency */
+						__( 'This order shows refund #%1$s of %2$s, but UQPAY did not make that refund. If the customer was not paid back in another way, delete it from the order first. Then refund again. No new refund was made.', 'uqpay-payment-gateway-for-woocommerce' ),
+						$record->get_id(),
+						$money
+					)
+				);
+			}
+
+			if ( $refund || ! $is_recent ) {
+				$pending = null; // The earlier refund was not made: start a new one.
+			}
+		}
+
+		// Stored before sending, so the result can be checked even if PHP stops.
+		$pending = array(
+			'key'    => $pending ? $pending['key'] : wp_generate_uuid4(),
+			'amount' => $params['amount'],
+			'time'   => time(),
+		);
+		$order->update_meta_data( UQPAY_META_PENDING_REFUND, $pending );
+		$order->save_meta_data();
+
+		$params['metadata']['wc_refund_key'] = $pending['key'];
+		$result                              = $api->create_refund( $params, $pending['key'] );
+
+		if ( $result['success'] && is_array( $result['data'] ?? null ) && ! empty( $result['data']['payment_refund_id'] ) ) {
+			return $result['data'];
+		}
+
+		if ( ! $result['success'] && UQPAY_API::is_definite_failure( $result ) ) {
+			$order->delete_meta_data( UQPAY_META_PENDING_REFUND );
+			$order->save_meta_data();
+			$message = sanitize_text_field( $result['message'] ?? '' );
+			return new WP_Error( 'uqpay_refund_error', $message ? $message : __( 'Refund failed.', 'uqpay-payment-gateway-for-woocommerce' ) );
+		}
+
+		UQPAY_Logger::log( 'Refund result unclear for order #' . $order->get_id() . ': HTTP ' . (int) ( $result['status'] ?? 0 ) . ' ' . sanitize_text_field( ( $result['error'] ?? '' ) . ' ' . ( $result['message'] ?? '' ) ), 'error' );
+		return $this->get_unconfirmed_refund_error( $order, $pending['amount'] );
+	}
+
+	/**
+	 * UQPAY refund IDs stored on an order.
+	 *
+	 * @param WC_Order $order The order.
+	 * @return string[]
+	 */
+	private function get_stored_refund_ids( $order ) {
+		$ids = array();
+		foreach ( $order->get_meta_data() as $meta ) {
+			if ( UQPAY_META_REFUND_ID === $meta->key ) {
+				$ids[] = $meta->value;
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * A WooCommerce refund record that matches an unconfirmed refund but was
+	 * never confirmed as paid through the gateway. The record WooCommerce just
+	 * created for the current request is ignored.
+	 *
+	 * @param WC_Order $order   The order.
+	 * @param array    $pending {key, amount, time}.
+	 * @return WC_Order_Refund|null
+	 */
+	private function get_unsent_refund_record( $order, $pending ) {
+		$current = UQPAY_Helper::$current_refund ? UQPAY_Helper::$current_refund->get_id() : 0;
+		$records = wc_get_orders(
+			array(
+				'type'   => 'shop_order_refund',
+				'parent' => $order->get_id(),
+				'limit'  => -1,
+			)
+		);
+		foreach ( $records as $record ) {
+			$created = $record->get_date_created();
+			if ( $record->get_id() !== $current
+				&& ! $record->get_refunded_payment()
+				&& UQPAY_Helper::format_amount( $record->get_amount() ) === $pending['amount']
+				&& $created && $created->getTimestamp() >= (int) ( $pending['time'] ?? 0 ) - 2 * MINUTE_IN_SECONDS ) {
+				return $record;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Error for a refund whose result is not known.
+	 *
+	 * @param WC_Order $order  The order.
+	 * @param string   $amount Amount of the unconfirmed refund.
+	 * @return WP_Error
+	 */
+	private function get_unconfirmed_refund_error( $order, $amount ) {
+		return new WP_Error(
+			'uqpay_refund_error',
+			sprintf(
+				/* translators: %s: amount and currency */
+				__( 'UQPAY has not confirmed the refund of %s yet. It may still go through. Wait a few minutes, then refund the same amount again: the plugin first checks with UQPAY, so the customer is not refunded twice.', 'uqpay-payment-gateway-for-woocommerce' ),
+				$amount . ' ' . $order->get_currency()
+			)
+		);
+	}
+
+	/**
 	 * Lock an order's refund processing.
 	 *
 	 * Prevents race conditions between admin refund and webhook processing.
@@ -641,8 +967,19 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 	 * @return bool True if already locked (someone else holds the lock), false if newly locked.
 	 */
 	private function lock_order_refund( $order ) {
+		global $wpdb;
+
+		// Two requests at the same moment: only one gets the database lock. It is
+		// released with the order lock, or by MySQL when PHP stops.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Named lock; no table is read.
+		if ( '0' === $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $this->get_refund_lock_name( $order ) ) ) ) {
+			return true;
+		}
+		$order->read_meta_data( true );
+
 		$lock = $order->get_meta( UQPAY_META_REFUND_LOCK );
 		if ( $lock && intval( $lock ) > time() ) {
+			$this->release_refund_db_lock( $order );
 			return true; // Already locked.
 		}
 
@@ -660,5 +997,28 @@ class WC_Gateway_UQPAY_Card extends WC_Payment_Gateway {
 	private function unlock_order_refund( $order ) {
 		$order->delete_meta_data( UQPAY_META_REFUND_LOCK );
 		$order->save_meta_data();
+		$this->release_refund_db_lock( $order );
+	}
+
+	/**
+	 * Name of the database lock for an order's refunds (max. 64 characters).
+	 *
+	 * @param WC_Order $order The order.
+	 * @return string
+	 */
+	private function get_refund_lock_name( $order ) {
+		global $wpdb;
+		return 'uqpay_refund_' . md5( DB_NAME . $wpdb->prefix . $order->get_id() );
+	}
+
+	/**
+	 * Release the database lock taken in lock_order_refund().
+	 *
+	 * @param WC_Order $order The order.
+	 */
+	private function release_refund_db_lock( $order ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Named lock; no table is read.
+		$wpdb->query( $wpdb->prepare( 'DO RELEASE_LOCK( %s )', $this->get_refund_lock_name( $order ) ) );
 	}
 }

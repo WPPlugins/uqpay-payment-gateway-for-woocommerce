@@ -119,11 +119,10 @@ class UQPAY_Return_Handler {
 		// Use the environment stored on the order (set during process_payment),
 		// not the current global testmode setting. This ensures we verify against
 		// the same API environment that created the PI, even if the merchant
-		// has since toggled testmode.
-		$order_env = $order->get_meta( UQPAY_META_ENVIRONMENT );
-		$creds     = UQPAY_Helper::get_credentials_for_environment( $order_env );
+		// has since toggled testmode. The same applies to the sub-account.
+		$creds = UQPAY_Helper::get_credentials_for_order( $order );
 
-		$api = new UQPAY_API( $creds['client_id'], $creds['client_secret'], $creds['is_sandbox'] );
+		$api = new UQPAY_API( $creds['client_id'], $creds['client_secret'], $creds['is_sandbox'], $creds['account_id'] );
 		$result = $api->retrieve_payment_intent( $stored_pi );
 
 		if ( ! $result['success'] ) {

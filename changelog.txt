@@ -1,5 +1,12 @@
 *** UQPAY Payment Gateway for WooCommerce Changelog ***
 
+2026-12-24 - version 1.2.0
+* Add - Optional Test/Live Sub-account ID settings, sent as the x-on-behalf-of header on all API requests except the token request
+* Add - Sub-account stored per order (_uqpay_account_id) and used for status checks and refunds; orders without it use the main account
+* Add - Sub-account ID format check on save; a malformed ID blocks API requests instead of falling back to the main account
+* Fix - Refund retried after a timeout or unclear answer could be sent twice; refunds now carry a stored idempotency key and reference (metadata.wc_refund_key) and are looked up at UQPAY before a retry
+* Tweak - Payment products cache and idempotency key depend on the sub-account; settings page explains sub-account and MCC errors
+
 2026-12-21 - version 1.1.0
 * Add - Checkout shows the payment brands activated on the UQPAY account (GET /v2/payment/payment_products?status=ACTIVE, exact product_code mapping; PayNow for SGD only), with a matching title (Card or QR code / Credit or debit card / Pay by QR code)
 * Add - Lookup failed and no cache: "Pay with UQPAY" without brand icons. No online products in two checks in a row: "Pay with UQPAY" without brand icons, with an admin notice (never hidden by default; opt in with the uqpay_hide_gateway_without_online_products filter)

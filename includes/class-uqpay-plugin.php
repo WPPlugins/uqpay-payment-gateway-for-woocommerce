@@ -75,6 +75,9 @@ class UQPAY_Plugin {
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'set_order_payment_title' ) );
 		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'set_order_payment_title' ) );
 
+		// Lets process_refund() tell its own refund record from older ones.
+		add_action( 'woocommerce_create_refund', array( 'UQPAY_Helper', 'set_current_refund' ) );
+
 		// Admin notices.
 		add_action( 'admin_notices', array( $this, 'admin_notices' ) );
 

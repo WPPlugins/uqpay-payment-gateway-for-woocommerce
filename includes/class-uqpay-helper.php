@@ -7,6 +7,19 @@ defined( 'ABSPATH' ) || exit;
 
 class UQPAY_Helper {
 
+	/** @var WC_Order_Refund|null Refund record WooCommerce is creating in this request. */
+	public static $current_refund = null;
+
+	/**
+	 * Remember the refund record WooCommerce creates before it calls the
+	 * gateway's process_refund(), which does not receive it.
+	 *
+	 * @param WC_Order_Refund $refund The refund record.
+	 */
+	public static function set_current_refund( $refund ) {
+		self::$current_refund = $refund instanceof WC_Order_Refund ? $refund : null;
+	}
+
 	/**
 	 * Format order total as string decimal for UQPAY API.
 	 * UQPAY uses "100.00" (string), NOT integer cents.
@@ -97,7 +110,7 @@ class UQPAY_Helper {
 	 * has since switched to live (or vice versa).
 	 *
 	 * @param string $environment 'sandbox' or 'live'. If empty, falls back to current testmode setting.
-	 * @return array { is_sandbox: bool, client_id: string, client_secret: string, webhook_secret: string }
+	 * @return array { is_sandbox: bool, client_id: string, client_secret: string, webhook_secret: string, account_id: string }
 	 */
 	public static function get_credentials_for_environment( $environment = '' ) {
 		$settings = get_option( UQPAY_SETTINGS_KEY, array() );
@@ -113,7 +126,38 @@ class UQPAY_Helper {
 			'client_id'      => $is_sandbox ? ( $settings['test_client_id'] ?? '' ) : ( $settings['live_client_id'] ?? '' ),
 			'client_secret'  => $is_sandbox ? ( $settings['test_client_secret'] ?? '' ) : ( $settings['live_client_secret'] ?? '' ),
 			'webhook_secret' => $is_sandbox ? ( $settings['test_webhook_secret'] ?? '' ) : ( $settings['live_webhook_secret'] ?? '' ),
+			// Optional sub-account the requests are made for; '' = the main account.
+			'account_id'     => trim( (string) ( $is_sandbox ? ( $settings['test_account_id'] ?? '' ) : ( $settings['live_account_id'] ?? '' ) ) ),
 		);
+	}
+
+	/**
+	 * Get API credentials for an order that already has a payment intent.
+	 *
+	 * Uses the environment and sub-account the payment was created with, not
+	 * the current settings: UQPAY only finds a payment (or its refunds) under
+	 * the account that owns it. Orders without a stored sub-account, including
+	 * all orders from before 1.2.0, belong to the main account.
+	 *
+	 * @param WC_Order $order The order.
+	 * @return array See get_credentials_for_environment().
+	 */
+	public static function get_credentials_for_order( $order ) {
+		$creds               = self::get_credentials_for_environment( $order->get_meta( UQPAY_META_ENVIRONMENT ) );
+		$creds['account_id'] = (string) $order->get_meta( UQPAY_META_ACCOUNT_ID );
+		return $creds;
+	}
+
+	/**
+	 * Whether a value is a UQPAY account ID (UUID), e.g.
+	 * 18523f72-f4de-4f9c-bb8e-ec7d1c4f32be. The short "CB..." reference shown
+	 * in the UQPAY dashboard is not accepted by the API.
+	 *
+	 * @param mixed $account_id Value to check.
+	 * @return bool
+	 */
+	public static function is_valid_account_id( $account_id ) {
+		return is_string( $account_id ) && 1 === preg_match( '/\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/i', $account_id );
 	}
 
 	/**

@@ -451,6 +451,11 @@ class UQPAY_Webhook {
 			return;
 		}
 
+		// UQPAY paid this refund. Without the flag it could be mistaken for a
+		// refund record that was never sent (see get_unsent_refund_record()).
+		$refund->set_refunded_payment( true );
+		$refund->save();
+
 		// Store refund ID using add_meta_data to support multiple partial refunds.
 		$order->add_meta_data( UQPAY_META_REFUND_ID, $refund_id, false );
 		$order->save();
