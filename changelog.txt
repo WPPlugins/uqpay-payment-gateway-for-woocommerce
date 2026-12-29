@@ -1,5 +1,21 @@
 *** UQPAY Payment Gateway for WooCommerce Changelog ***
 
+2026-12-29 - version 1.2.1
+* Fix - Live mode uses the hosted checkout URL /standalone/checkout/#o= by default; production now answers the legacy /standalone URL with a 404 (filter uqpay_hosted_checkout_format kept)
+* Fix - A payment on an earlier payment intent of an order (old browser tab) is recorded by the webhook and the return handler; intents are kept per order (_uqpay_intents, last 10) with their environment and sub-account, and refunds use the intent that was paid
+* Fix - Second payment for a paid order adds an "ACTION NEEDED" order note (no automatic refund); late failed/canceled events of an earlier intent are ignored
+* Fix - Retry after the 30-minute intent lifetime creates a new intent; the earlier intent is checked at UQPAY first, and while its result is unknown no new payment is started for up to 6 hours
+* Fix - Refund webhook that arrives during a refund in WooCommerce is no longer lost; events are marked as processed only after they were handled, otherwise answered with 503 so UQPAY sends them again
+* Fix - Paid status is kept when another plugin stops PHP during payment completion (named lock instead of a database transaction)
+* Fix - Dashboard refunds are found on stores without HPOS
+* Security - Webhooks only change an order that has the event's payment intent, and only when signed with the secret of that intent's environment
+* Add - Payment status check at UQPAY 35 minutes after a payment starts (Action Scheduler, uqpay_check_payment_status) and before WooCommerce cancels an unpaid order; without an answer the order is kept for up to 6 hours
+* Fix - Failed or abandoned payment from an order payment link returns to that order's payment page instead of an empty cart
+* Fix - Webhook and return URLs built with WC()->api_request_url() (WordPress in a subfolder, plain permalinks)
+* Tweak - Refund that fails after UQPAY accepted it: clear order note and one e-mail to the store admin
+* Fix - Payment description is no longer translated and is limited to 32 characters
+* Fix - Handle the cancel event acquiring.cancel.succeeded: an unpaid order is set to Failed and can be paid again, a paid order gets an "ACTION NEEDED" order note; a replaced payment changes nothing
+
 2026-12-24 - version 1.2.0
 * Add - Optional Test/Live Sub-account ID settings, sent as the x-on-behalf-of header on all API requests except the token request
 * Add - Sub-account stored per order (_uqpay_account_id) and used for status checks and refunds; orders without it use the main account

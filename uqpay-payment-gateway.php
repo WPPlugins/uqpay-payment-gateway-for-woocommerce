@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UQPAY Payment Gateway for WooCommerce
  * Description: Accept credit/debit card payments on your WooCommerce store via UQPAY. Supports 3D Secure (3DS) authentication.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: UQPAY
  * Author URI: https://www.uqpay.com
  * License: GPLv2 or later
@@ -19,7 +19,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Plugin constants.
-define( 'UQPAY_PLUGIN_VERSION', '1.2.0' );
+define( 'UQPAY_PLUGIN_VERSION', '1.2.1' );
 define( 'UQPAY_PLUGIN_FILE', __FILE__ );
 define( 'UQPAY_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'UQPAY_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -41,11 +41,13 @@ define( 'UQPAY_SETTINGS_KEY', 'woocommerce_uqpay_card_settings' );
 
 // Order meta keys.
 define( 'UQPAY_META_PI_ID', '_uqpay_payment_intent_id' );
+define( 'UQPAY_META_INTENTS', '_uqpay_intents' );
 define( 'UQPAY_META_ATTEMPT_ID', '_uqpay_payment_attempt_id' );
 define( 'UQPAY_META_METHOD', '_uqpay_payment_method' );
 define( 'UQPAY_META_ENVIRONMENT', '_uqpay_environment' );
 define( 'UQPAY_META_ACCOUNT_ID', '_uqpay_account_id' );
 define( 'UQPAY_META_REFUND_ID', '_uqpay_refund_id' );
+define( 'UQPAY_META_FAILED_REFUND_ID', '_uqpay_failed_refund_id' );
 define( 'UQPAY_META_REFUND_LOCK', '_uqpay_refund_lock' );
 define( 'UQPAY_META_PENDING_REFUND', '_uqpay_pending_refund' );
 
@@ -83,6 +85,11 @@ function uqpay_deactivate() {
 
 	// Stop the background refresh of the payment products shown at checkout.
 	wp_clear_scheduled_hook( 'uqpay_refresh_payment_products' );
+
+	// Stop the scheduled payment status checks.
+	if ( function_exists( 'as_unschedule_all_actions' ) ) {
+		as_unschedule_all_actions( 'uqpay_check_payment_status' );
+	}
 }
 
 // Declare HPOS (High-Performance Order Storage) compatibility.

@@ -4,7 +4,7 @@ Tags: woocommerce, payment gateway, credit card, qr code, uqpay
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 7.0
@@ -44,7 +44,7 @@ If your site uses a firewall, whitelist these IPs:
 3. Go to WooCommerce → Settings → Payments
 4. Enable and configure "UQPAY Payment Gateway"
 5. Enter your Client ID, API Key, and Webhook Secret from the UQPAY Dashboard
-6. Set your Webhook URL in the UQPAY Dashboard to: `https://yourstore.com/wc-api/uqpay_webhook`
+6. Set your Webhook URL in the UQPAY Dashboard to the URL shown on the settings page, usually: `https://yourstore.com/wc-api/uqpay_webhook`
 7. Save the settings. The settings page then shows which payment brands appear at checkout.
 
 == Frequently Asked Questions ==
@@ -134,6 +134,9 @@ Payment brand icons (Visa, Mastercard, American Express, UnionPay, Alipay, WeCha
 
 == Upgrade Notice ==
 
+= 1.2.1 =
+Important for live stores: fixes a 404 page when customers are sent to UQPAY to pay, and payments and refunds that were not recorded in some cases. Please update now.
+
 = 1.2.0 =
 New optional setting to take payments for a UQPAY sub-account. Nothing changes if you leave it empty. Also prevents a double refund when a refund is retried after a timeout.
 
@@ -150,6 +153,21 @@ Reliability and security fixes for webhooks and payment verification. Recommende
 Initial release.
 
 == Changelog ==
+
+= 1.2.1 =
+* Fix: live mode now uses UQPAY's current hosted checkout URL (`/standalone/checkout/`). The previous URL no longer works on the production checkout and showed customers a 404 page. Code that sets the `uqpay_hosted_checkout_format` filter to `hosted` is no longer needed and can be removed.
+* Fix: when a customer places an order again and then pays in the first browser tab, the payment is now recorded. Refunds go to the payment that was really made.
+* Fix: if a customer pays twice for one order, the order stays paid once and an order note tells you which payment to refund. Nothing is refunded automatically.
+* Fix: a customer who tries again after 30 minutes gets a new payment page instead of the expired one. The plugin first checks that the earlier payment did not go through.
+* Fix: a refund notification that arrives while you are refunding the same order is no longer lost, and no refund is recorded twice.
+* Fix: an order stays paid when another plugin fails while the order is being completed.
+* Fix: refunds made in the UQPAY dashboard are now also recorded on stores that don't use High-Performance Order Storage.
+* Security: notifications for payments of another site or another environment (test/live) on the same UQPAY account no longer change your orders.
+* New: the plugin asks UQPAY for the payment status about 35 minutes after a payment starts, and before WooCommerce cancels an unpaid order. An order is now completed even if the customer closed the browser and no webhook arrived.
+* New: if a refund fails after UQPAY accepted it, the order note says what to do and the store admin gets an e-mail.
+* Fix: after a failed or abandoned payment from an order payment link, the customer returns to that order's payment page instead of an empty cart.
+* Fix: the webhook URL on the settings page and the return URL are now correct when WordPress is in a subfolder or permalinks are set to "Plain".
+* Fix: a payment cancelled at UQPAY now sets the unpaid order to Failed (the customer can try again); if the order was already paid, an order note tells you. The payment description no longer exceeds UQPAY's length limit in other languages.
 
 = 1.2.0 =
 * New: optional "Sub-account ID" setting (test and live) to take payments for a UQPAY sub-account with the main account's API credentials. Payments, status checks, refunds and the payment logos at checkout use the sub-account. Nothing changes when it is empty.

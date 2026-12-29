@@ -12,6 +12,9 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 delete_option( 'woocommerce_uqpay_card_settings' );
 delete_option( 'uqpay_payment_products' );
 wp_clear_scheduled_hook( 'uqpay_refresh_payment_products' );
+if ( function_exists( 'as_unschedule_all_actions' ) ) {
+	as_unschedule_all_actions( 'uqpay_check_payment_status' );
+}
 
 // Clear auth token and event deduplication transients.
 global $wpdb;

@@ -43,6 +43,7 @@ class UQPAY_Plugin {
 		require_once UQPAY_PLUGIN_DIR . 'includes/class-uqpay-webhook.php';
 		require_once UQPAY_PLUGIN_DIR . 'includes/class-uqpay-gateway-card.php';
 		require_once UQPAY_PLUGIN_DIR . 'includes/class-uqpay-return-handler.php';
+		require_once UQPAY_PLUGIN_DIR . 'includes/class-uqpay-status-check.php';
 	}
 
 	/**
@@ -60,6 +61,9 @@ class UQPAY_Plugin {
 
 		// Return handler — customer redirected back from hosted checkout.
 		add_action( 'woocommerce_api_uqpay_return', array( new UQPAY_Return_Handler(), 'handle' ) );
+
+		// Status checks for customers who never return and webhooks that never arrive.
+		UQPAY_Status_Check::init();
 
 		// Plugin action links on Plugins page.
 		add_filter( 'plugin_action_links_' . UQPAY_PLUGIN_BASENAME, array( $this, 'plugin_action_links' ) );

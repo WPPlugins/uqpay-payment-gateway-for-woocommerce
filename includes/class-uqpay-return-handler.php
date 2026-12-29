@@ -20,7 +20,7 @@ class UQPAY_Return_Handler {
 	public function handle() {
 		// Security note: This endpoint does not use wp_verify_nonce() because the
 		// redirect originates from UQPAY's hosted checkout (a third-party domain)
-		// which cannot embed a WordPress nonce. Instead, a cryptographic single-use
+		// which cannot embed a WordPress nonce. Instead, a cryptographic per-order
 		// return token (32-char random string verified via hash_equals) is used to
 		// authenticate the request. See the token validation below.
 
@@ -87,6 +87,18 @@ class UQPAY_Return_Handler {
 			exit;
 		}
 
+		// Where to try again. The payment page URL contains the order key: only
+		// use it here, after the token check.
+		$retry_url = wc_get_checkout_url();
+		if ( ! empty( $decoded['p'] ) ) {
+			$retry_url = $order->get_checkout_payment_url();
+			// Guests who came from a payment link have no session yet, and the
+			// error message would be lost.
+			if ( WC()->session && ! WC()->session->has_session() ) {
+				WC()->session->set_customer_session_cookie( true );
+			}
+		}
+
 		// Link this order to the WC session so the Blocks order confirmation page
 		// shows full order details without requiring email verification.
 		// Without this, guest orders that exceed the 10-minute grace period
@@ -95,9 +107,28 @@ class UQPAY_Return_Handler {
 			WC()->session->set( 'store_api_draft_order', $order->get_id() );
 		}
 
-		// If order is already completed (e.g. by webhook), go straight to thank-you.
-		if ( in_array( $order->get_status(), array( 'processing', 'completed' ), true ) ) {
-			UQPAY_Logger::log( 'Return handler: order #' . $order_id . ' already completed, redirecting to thank-you.' );
+		if ( empty( UQPAY_Helper::get_intents( $order ) ) ) {
+			if ( UQPAY_Helper::is_paid_status( $order ) ) {
+				wp_safe_redirect( $this->get_return_url( $order ) );
+				exit;
+			}
+			UQPAY_Logger::log( 'Return handler: no PI stored for order #' . $order_id, 'error' );
+			wc_add_notice( __( 'Payment verification failed. Please contact support.', 'uqpay-payment-gateway-for-woocommerce' ), 'error' );
+			wp_safe_redirect( wc_get_checkout_url() );
+			exit;
+		}
+
+		// Verify payment status via API. This checks every payment intent of the
+		// order that is still open: the customer may have paid in an old tab. An
+		// order that is already paid is checked too, to find a second payment.
+		$state = UQPAY_Helper::sync_order_from_uqpay( $order, 'UQPAY payment (hosted checkout)' );
+		$order = UQPAY_Helper::get_fresh_order( $order_id );
+		if ( ! $order ) {
+			wp_safe_redirect( wc_get_checkout_url() );
+			exit;
+		}
+
+		if ( 'paid' === $state ) {
 			// Cart may not have been emptied if the webhook completed the order
 			// before the customer's browser returned from hosted checkout.
 			if ( WC()->cart ) {
@@ -107,49 +138,18 @@ class UQPAY_Return_Handler {
 			exit;
 		}
 
-		// Verify payment status via API.
-		$stored_pi = $order->get_meta( UQPAY_META_PI_ID );
-		if ( empty( $stored_pi ) ) {
-			UQPAY_Logger::log( 'Return handler: no PI stored for order #' . $order_id, 'error' );
-			wc_add_notice( __( 'Payment verification failed. Please contact support.', 'uqpay-payment-gateway-for-woocommerce' ), 'error' );
-			wp_safe_redirect( wc_get_checkout_url() );
-			exit;
-		}
+		// Only the current intent says whether the order can still be paid.
+		$pi_id  = (string) $order->get_meta( UQPAY_META_PI_ID );
+		$status = UQPAY_Helper::get_intents( $order )[ $pi_id ]['final'] ?? '';
 
-		// Use the environment stored on the order (set during process_payment),
-		// not the current global testmode setting. This ensures we verify against
-		// the same API environment that created the PI, even if the merchant
-		// has since toggled testmode. The same applies to the sub-account.
-		$creds = UQPAY_Helper::get_credentials_for_order( $order );
-
-		$api = new UQPAY_API( $creds['client_id'], $creds['client_secret'], $creds['is_sandbox'], $creds['account_id'] );
-		$result = $api->retrieve_payment_intent( $stored_pi );
-
-		if ( ! $result['success'] ) {
-			UQPAY_Logger::log( 'Return handler: API verification failed for order #' . $order_id . ': ' . sanitize_text_field( $result['message'] ?? '' ), 'error' );
-			// Don't fail the order here — webhook may still arrive.
-			// Redirect to order-received page which shows pending status.
-			wp_safe_redirect( $this->get_return_url( $order ) );
-			exit;
-		}
-
-		$intent = is_array( $result['data'] ?? null ) ? $result['data'] : array();
-		$status = sanitize_text_field( $intent['intent_status'] ?? '' );
-
-		if ( UQPAY_STATUS_SUCCEEDED === $status ) {
-			$this->complete_order( $order, $intent );
-			wp_safe_redirect( $this->get_return_url( $order ) );
-			exit;
-		}
-
-		if ( in_array( $status, array( 'FAILED', 'CANCELLED', 'CANCELED', 'EXPIRED' ), true ) ) {
-			$order->update_status( 'failed', sprintf(
+		if ( 'unpaid' === $state && '' !== $status ) {
+			UQPAY_Helper::close_unpaid_order( $order, $pi_id, 'failed', sprintf(
 				/* translators: %s: Payment status from UQPAY */
 				__( 'UQPAY payment not completed. Status: %s', 'uqpay-payment-gateway-for-woocommerce' ),
 				$status
 			) );
 			wc_add_notice( __( 'Payment was not completed. Please try again.', 'uqpay-payment-gateway-for-woocommerce' ), 'error' );
-			wp_safe_redirect( wc_get_checkout_url() );
+			wp_safe_redirect( $retry_url );
 			exit;
 		}
 
@@ -158,44 +158,19 @@ class UQPAY_Return_Handler {
 		// showing an "order received" page. The order stays pending.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Return from third-party hosted checkout; request already authenticated by the return token.
 		$result_flag = isset( $_GET['uqpay_result'] ) ? sanitize_key( wp_unslash( $_GET['uqpay_result'] ) ) : '';
-		if ( 'failed' === $result_flag ) {
-			UQPAY_Logger::log( 'Return handler: order #' . $order_id . ' returned via failure URL, status ' . $status . '.' );
+		if ( 'failed' === $result_flag && ! $order->has_status( 'on-hold' ) ) {
+			UQPAY_Logger::log( 'Return handler: order #' . $order_id . ' returned via failure URL, state ' . $state . '.' );
 			wc_add_notice( __( 'Payment was not completed. Please try again.', 'uqpay-payment-gateway-for-woocommerce' ), 'error' );
-			wp_safe_redirect( wc_get_checkout_url() );
+			wp_safe_redirect( $retry_url );
 			exit;
 		}
 
-		// Status is still pending/processing on UQPAY side — redirect to thank-you.
-		// Webhook will complete the order when payment finalizes.
-		UQPAY_Logger::log( 'Return handler: order #' . $order_id . ' status still ' . $status . ', redirecting to thank-you (webhook will finalize).' );
+		// Status is still pending/processing on UQPAY side, or UQPAY could not be
+		// reached — redirect to thank-you. Webhook will complete the order when
+		// payment finalizes.
+		UQPAY_Logger::log( 'Return handler: order #' . $order_id . ' state ' . $state . ', redirecting to thank-you (webhook will finalize).' );
 		wp_safe_redirect( $this->get_return_url( $order ) );
 		exit;
-	}
-
-	/**
-	 * Complete order after successful payment verification.
-	 *
-	 * @param WC_Order $order  The WooCommerce order.
-	 * @param array    $intent Payment intent data from API.
-	 */
-	private function complete_order( $order, $intent ) {
-		$attempt = is_array( $intent['latest_payment_attempt'] ?? null ) ? $intent['latest_payment_attempt'] : array();
-		$pm      = UQPAY_Helper::extract_payment_method( $attempt['payment_method'] ?? null, $attempt['payment_method_details'] ?? null );
-
-		$completed = UQPAY_Helper::complete_order( $order, array(
-			'pi_id'      => sanitize_text_field( $intent['payment_intent_id'] ?? '' ),
-			'method'     => '' !== $pm['type'] ? $pm['type'] : 'hosted_checkout',
-			'attempt_id' => sanitize_text_field( (string) ( $attempt['attempt_id'] ?? ( $attempt['payment_attempt_id'] ?? '' ) ) ),
-			'card_brand' => $pm['brand'],
-			'card_last4' => $pm['last4'],
-			'source'     => 'UQPAY payment (hosted checkout)',
-			'amount'     => $intent['amount'] ?? null,
-			'currency'   => $intent['currency'] ?? null,
-		) );
-
-		if ( $completed && WC()->cart ) {
-			WC()->cart->empty_cart();
-		}
 	}
 
 	/**

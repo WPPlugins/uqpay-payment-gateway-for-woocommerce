@@ -144,14 +144,15 @@ class UQPAY_API {
 	 * GET /v2/payment_intents/{id}
 	 *
 	 * @param string $payment_intent_id Payment Intent ID.
+	 * @param int    $timeout           Request timeout in seconds.
 	 * @return array
 	 */
-	public function retrieve_payment_intent( $payment_intent_id ) {
+	public function retrieve_payment_intent( $payment_intent_id, $timeout = 30 ) {
 		if ( ! preg_match( '/^[a-zA-Z0-9_-]+$/', $payment_intent_id ) ) {
 			return array( 'success' => false, 'error' => 'invalid_id', 'message' => 'Invalid payment intent ID format' );
 		}
 
-		return $this->request( 'GET', '/v2/payment_intents/' . $payment_intent_id );
+		return $this->request( 'GET', '/v2/payment_intents/' . $payment_intent_id, array(), '', $timeout );
 	}
 
 	/**

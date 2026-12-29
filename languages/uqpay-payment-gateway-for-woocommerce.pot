@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T12:29:13+00:00\n"
-"Project-Id-Version: UQPAY Payment Gateway for WooCommerce 1.2.0\n"
+"POT-Creation-Date: 2026-12-29T11:56:07+00:00\n"
+"Project-Id-Version: UQPAY Payment Gateway for WooCommerce 1.2.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/uqpay-payment-gateway-for-woocommerce\n"
 "X-Domain: uqpay-payment-gateway-for-woocommerce\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -109,37 +109,37 @@ msgstr ""
 
 #: includes/class-uqpay-gateway-card.php:243
 #: includes/class-uqpay-gateway-card.php:316
-#: includes/class-uqpay-plugin.php:193
+#: includes/class-uqpay-plugin.php:197
 msgid "Test Client ID"
 msgstr ""
 
 #: includes/class-uqpay-gateway-card.php:244
 #: includes/class-uqpay-gateway-card.php:340
-#: includes/class-uqpay-plugin.php:194
+#: includes/class-uqpay-plugin.php:198
 msgid "Live Client ID"
 msgstr ""
 
 #: includes/class-uqpay-gateway-card.php:248
 #: includes/class-uqpay-gateway-card.php:322
-#: includes/class-uqpay-plugin.php:198
+#: includes/class-uqpay-plugin.php:202
 msgid "Test API Key"
 msgstr ""
 
 #: includes/class-uqpay-gateway-card.php:249
 #: includes/class-uqpay-gateway-card.php:346
-#: includes/class-uqpay-plugin.php:199
+#: includes/class-uqpay-plugin.php:203
 msgid "Live API Key"
 msgstr ""
 
 #: includes/class-uqpay-gateway-card.php:253
 #: includes/class-uqpay-gateway-card.php:334
-#: includes/class-uqpay-plugin.php:203
+#: includes/class-uqpay-plugin.php:207
 msgid "Test Webhook Secret"
 msgstr ""
 
 #: includes/class-uqpay-gateway-card.php:254
 #: includes/class-uqpay-gateway-card.php:358
-#: includes/class-uqpay-plugin.php:204
+#: includes/class-uqpay-plugin.php:208
 msgid "Live Webhook Secret"
 msgstr ""
 
@@ -261,103 +261,136 @@ msgstr ""
 msgid "Live payments go to: your main account. You set a sub-account for test mode only; enter the Live Sub-account ID if live payments should go to a sub-account."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:547
-msgid "Order not found. Please try again."
-msgstr ""
-
-#. translators: %s: WooCommerce order number
-#: includes/class-uqpay-gateway-card.php:590
-#, php-format
-msgid "WooCommerce Order #%s"
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:595
-msgid "Unknown error"
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:597
-#: includes/class-uqpay-gateway-card.php:607
+#: includes/class-uqpay-gateway-card.php:548
+#: includes/class-uqpay-gateway-card.php:680
+#: includes/class-uqpay-gateway-card.php:690
 msgid "Payment could not be initiated. Please try again."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:658
-msgid "Order not found."
+#: includes/class-uqpay-gateway-card.php:567
+msgid "Order not found. Please try again."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:662
-msgid "Refund amount must be greater than zero."
-msgstr ""
-
-#: includes/class-uqpay-gateway-card.php:669
-msgid "Missing UQPAY Payment Intent ID. Cannot process refund."
+#: includes/class-uqpay-gateway-card.php:614
+msgid "We could not confirm yet whether your earlier payment went through, so no new payment was started. Please wait a few minutes and try again, or contact us."
 msgstr ""
 
 #: includes/class-uqpay-gateway-card.php:678
+msgid "Unknown error"
+msgstr ""
+
+#. translators: %s: Payment Intent IDs
+#: includes/class-uqpay-gateway-card.php:716
+#, php-format
+msgid "The customer started a new UQPAY payment. UQPAY gave no clear answer about the earlier one (PI: %s). Please check in the UQPAY dashboard that the customer was not charged twice."
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:775
+msgid "Order not found."
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:779
+msgid "Refund amount must be greater than zero."
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:786
+msgid "Missing UQPAY Payment Intent ID. Cannot process refund."
+msgstr ""
+
+#: includes/class-uqpay-gateway-card.php:795
 msgid "WooCommerce refund"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:691
+#: includes/class-uqpay-gateway-card.php:808
 msgid "A refund is already being processed for this order. Please wait and try again."
 msgstr ""
 
 #. translators: 1: Refund ID 2: Amount 3: Currency
-#: includes/class-uqpay-gateway-card.php:733
+#: includes/class-uqpay-gateway-card.php:850
 #, php-format
 msgid "UQPAY refund failed. Refund ID: %1$s, Amount: %2$s %3$s"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:740
+#: includes/class-uqpay-gateway-card.php:857
 msgid "Refund was rejected by the payment processor. Please try again or contact UQPAY support."
 msgstr ""
 
 #. translators: 1: Refund ID 2: Amount 3: Currency 4: Status
-#: includes/class-uqpay-gateway-card.php:757
+#: includes/class-uqpay-gateway-card.php:874
 #, php-format
 msgid "UQPAY refund initiated. Refund ID: %1$s, Amount: %2$s %3$s, Status: %4$s"
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:791
+#: includes/class-uqpay-gateway-card.php:908
 msgid "An earlier refund was not confirmed, and UQPAY did not allow the plugin to check it. Make sure the API key has the payment:refund:read permission, or check the refund in the UQPAY dashboard. No new refund was made."
 msgstr ""
 
 #. translators: 1: amount and currency, 2: UQPAY refund ID
-#: includes/class-uqpay-gateway-card.php:823
+#: includes/class-uqpay-gateway-card.php:940
 #, php-format
 msgid "The earlier refund of %1$s was completed by UQPAY (%2$s) and is already recorded in this order. No new refund was made. Reload the page; if you want to make another refund, enter it again."
 msgstr ""
 
 #. translators: %s: amount and currency
-#: includes/class-uqpay-gateway-card.php:838
+#: includes/class-uqpay-gateway-card.php:955
 #, php-format
 msgid "An earlier refund of %s did reach UQPAY but is not recorded here yet. Refund exactly that amount to record it (the customer is not refunded again), then make the new refund."
 msgstr ""
 
 #. translators: 1: WooCommerce refund number, 2: amount and currency
-#: includes/class-uqpay-gateway-card.php:857
+#: includes/class-uqpay-gateway-card.php:974
 #, php-format
 msgid "This order shows refund #%1$s of %2$s, but UQPAY did not make that refund. If the customer was not paid back in another way, delete it from the order first. Then refund again. No new refund was made."
 msgstr ""
 
-#: includes/class-uqpay-gateway-card.php:889
+#: includes/class-uqpay-gateway-card.php:1006
 msgid "Refund failed."
 msgstr ""
 
 #. translators: %s: amount and currency
-#: includes/class-uqpay-gateway-card.php:954
+#: includes/class-uqpay-gateway-card.php:1025
 #, php-format
 msgid "UQPAY has not confirmed the refund of %s yet. It may still go through. Wait a few minutes, then refund the same amount again: the plugin first checks with UQPAY, so the customer is not refunded twice."
 msgstr ""
 
+#. translators: %s: Payment Intent ID
+#: includes/class-uqpay-helper.php:727
+#, php-format
+msgid "ACTION NEEDED: the payment of this order was cancelled at UQPAY after it had succeeded (PI: %s). The order status was not changed: please check the order before you deliver."
+msgstr ""
+
+#. translators: 1: Payment Intent ID 2: amount and currency
+#: includes/class-uqpay-helper.php:812
+#, php-format
+msgid "UQPAY received the payment for this order (PI: %1$s, %2$s). The order was already marked as paid. If the customer had also paid in another way, refund one of the payments."
+msgstr ""
+
+#. translators: 1: Payment Intent ID 2: amount and currency
+#: includes/class-uqpay-helper.php:829
+#, php-format
+msgid "ACTION NEEDED: UQPAY received another payment for this order (PI: %1$s, %2$s), but the order was already paid or closed. This payment was not applied to the order. If the customer paid twice, refund this payment in the UQPAY dashboard."
+msgstr ""
+
 #. translators: 1: Payment Intent ID 2: mismatch description
-#: includes/class-uqpay-helper.php:300
+#: includes/class-uqpay-helper.php:851
 #, php-format
 msgid "UQPAY reported a successful payment (PI: %1$s) that does not match this order: %2$s. The order was not marked as paid. Please review it in the UQPAY dashboard."
 msgstr ""
 
 #. translators: 1: Source label 2: Payment Intent ID
-#: includes/class-uqpay-helper.php:363
+#: includes/class-uqpay-helper.php:906
 #, php-format
 msgid "%1$s: Payment succeeded. PI: %2$s"
+msgstr ""
+
+#: includes/class-uqpay-helper.php:911
+msgid "Another plugin stopped with an error while the order was completed. Please check the stock and the customer e-mails."
+msgstr ""
+
+#. translators: %s: Payment Intent ID
+#: includes/class-uqpay-helper.php:921
+#, php-format
+msgid "ACTION NEEDED: UQPAY also received an earlier payment for this order (PI: %s), which was not applied. If the customer paid twice, refund that payment in the UQPAY dashboard."
 msgstr ""
 
 #: includes/class-uqpay-payment-products.php:260
@@ -479,42 +512,42 @@ msgstr ""
 msgid "Shown at checkout: %1$s · last checked %2$s"
 msgstr ""
 
-#: includes/class-uqpay-plugin.php:141
+#: includes/class-uqpay-plugin.php:145
 msgid "Settings"
 msgstr ""
 
 #. translators: 1: comma-separated missing credentials, 2: settings link
-#: includes/class-uqpay-plugin.php:210
+#: includes/class-uqpay-plugin.php:214
 #, php-format
 msgid "UQPAY Payment Gateway needs configuration. Missing: %1$s. %2$s"
 msgstr ""
 
-#: includes/class-uqpay-plugin.php:212
+#: includes/class-uqpay-plugin.php:216
 msgid "Configure now"
 msgstr ""
 
 #. translators: %s: settings link
-#: includes/class-uqpay-plugin.php:223
+#: includes/class-uqpay-plugin.php:227
 #, php-format
 msgid "UQPAY Payment Gateway is hidden at checkout: two checks in a row found no active online payment products for this account. Ask UQPAY to activate online payment products, then save the UQPAY settings to check again. %s"
 msgstr ""
 
-#: includes/class-uqpay-plugin.php:224
-#: includes/class-uqpay-plugin.php:233
+#: includes/class-uqpay-plugin.php:228
+#: includes/class-uqpay-plugin.php:237
 msgid "Open settings"
 msgstr ""
 
 #. translators: 1: payment method title, 2: settings link
-#: includes/class-uqpay-plugin.php:231
+#: includes/class-uqpay-plugin.php:235
 #, php-format
 msgid "UQPAY Payment Gateway: UQPAY found no active online payment products for this account. Buyers still see “%1$s” at checkout, without payment brand logos. Contact UQPAY to check which payment products are active on your account, then save the UQPAY settings to check again. %2$s"
 msgstr ""
 
-#: includes/class-uqpay-plugin.php:241
+#: includes/class-uqpay-plugin.php:245
 msgid "UQPAY Payment Gateway: Your site is not using HTTPS. Card payments require HTTPS in production."
 msgstr ""
 
-#: includes/class-uqpay-return-handler.php:114
+#: includes/class-uqpay-return-handler.php:116
 msgid "Payment verification failed. Please contact support."
 msgstr ""
 
@@ -530,52 +563,86 @@ msgid "Payment was not completed. Please try again."
 msgstr ""
 
 #. translators: %s: Payment Intent ID
-#: includes/class-uqpay-webhook.php:213
+#: includes/class-uqpay-status-check.php:203
+#, php-format
+msgid "UQPAY did not give a clear answer whether this order was paid. Please check the payment in the UQPAY dashboard. PI: %s"
+msgstr ""
+
+#. translators: %s: Payment Intent ID
+#: includes/class-uqpay-webhook.php:227
 #, php-format
 msgid "UQPAY webhook: Payment failed. PI: %s"
 msgstr ""
 
-#. translators: %s: Cancellation reason
-#: includes/class-uqpay-webhook.php:251
+#. translators: %s: Payment Intent ID
+#: includes/class-uqpay-webhook.php:256
 #, php-format
-msgid "UQPAY webhook: Payment canceled. Reason: %s"
+msgid "UQPAY webhook: Payment canceled. PI: %s"
 msgstr ""
 
 #. translators: 1: Refund ID 2: Amount 3: Currency
-#: includes/class-uqpay-webhook.php:358
+#: includes/class-uqpay-webhook.php:355
 #, php-format
 msgid "UQPAY webhook: Refund created. Refund ID: %1$s, Amount: %2$s %3$s"
 msgstr ""
 
+#. translators: 1: Refund ID 2: Amount 3: Currency 4: Payment Intent ID
+#: includes/class-uqpay-webhook.php:428
+#, php-format
+msgid "UQPAY webhook: Refund succeeded for a payment that was not applied to this order. Refund ID: %1$s, Amount: %2$s %3$s, PI: %4$s. No WooCommerce refund was recorded."
+msgstr ""
+
 #. translators: 1: Refund ID 2: Amount 3: Currency
-#: includes/class-uqpay-webhook.php:414
+#: includes/class-uqpay-webhook.php:467
 #, php-format
 msgid "UQPAY webhook: Refund confirmed. Refund ID: %1$s, Amount: %2$s %3$s"
 msgstr ""
 
-#: includes/class-uqpay-webhook.php:432
+#: includes/class-uqpay-webhook.php:493
 msgid "Refund via UQPAY dashboard"
 msgstr ""
 
 #. translators: 1: Refund ID 2: Amount 3: Currency 4: Error
-#: includes/class-uqpay-webhook.php:444
+#: includes/class-uqpay-webhook.php:506
 #, php-format
 msgid "UQPAY webhook: Refund succeeded (ID: %1$s, %2$s %3$s) but WooCommerce refund record could not be created: %4$s"
 msgstr ""
 
 #. translators: 1: Refund ID 2: Amount 3: Currency
-#: includes/class-uqpay-webhook.php:466
+#: includes/class-uqpay-webhook.php:523
 #, php-format
 msgid "UQPAY webhook: Refund from UQPAY dashboard succeeded. Refund ID: %1$s, Amount: %2$s %3$s. WooCommerce refund record created."
 msgstr ""
 
 #. translators: 1: Refund ID 2: Amount 3: Currency 4: Reason
-#: includes/class-uqpay-webhook.php:498
+#: includes/class-uqpay-webhook.php:607
 #, php-format
 msgid "UQPAY webhook: Refund FAILED. Refund ID: %1$s, Amount: %2$s %3$s, Reason: %4$s. Please retry or contact UQPAY support."
 msgstr ""
 
-#: uqpay-payment-gateway.php:67
-#: uqpay-payment-gateway.php:159
+#. translators: 1: amount and currency 2: UQPAY refund ID
+#: includes/class-uqpay-webhook.php:637
+#, php-format
+msgid "ACTION NEEDED: the refund of %1$s FAILED at UQPAY and the customer did NOT get the money back. Refund ID: %2$s. WooCommerce still shows this refund as made. Check the refund in the UQPAY dashboard, delete it from this order, then refund again or pay the customer back in another way."
+msgstr ""
+
+#. translators: 1: site name 2: order number
+#: includes/class-uqpay-webhook.php:658
+#, php-format
+msgid "[%1$s] UQPAY refund failed for order #%2$s"
+msgstr ""
+
+#. translators: %s: order number
+#: includes/class-uqpay-webhook.php:664
+#, php-format
+msgid "Refund failed for order #%s"
+msgstr ""
+
+#: includes/class-uqpay-webhook.php:668
+msgid "Open the order"
+msgstr ""
+
+#: uqpay-payment-gateway.php:69
+#: uqpay-payment-gateway.php:166
 msgid "UQPAY Payment Gateway requires WooCommerce to be installed and active."
 msgstr ""
